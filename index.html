@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Mariupol footage map, 24 February to 20 May 2022</title>
+<meta name="description" content="A street map of Mariupol with photos and videos from the Mariupolnow Telegram channel, placed where they were filmed. 24 February to 20 May 2022.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='6' fill='%230b5c7a'/></svg>">
+<link rel="stylesheet" href="lib/maplibre-gl.css"><link rel="stylesheet" href="style.css"></head><body>
+<header>
+  <h1>Mariupol footage map <small>24 February to 20 May 2022</small></h1>
+  <div class="find"><input id="q" type="search" placeholder="Find a street, house number, school or square" autocomplete="off" aria-label="Find a street, house number, school or square"><ul id="hits" hidden></ul></div>
+  <div class="seg" id="lang" role="group" aria-label="Street names on the map"><button data-v="uk">Українська</button><button data-v="ru">Русский</button><button data-v="en">English</button><button data-v="all">All</button></div>
+</header>
+<main>
+  <aside id="side">
+    <div class="seg wide" id="mode" role="group" aria-label="What to look at"><button data-v="posts">Posts</button><button data-v="bld">Buildings</button></div>
+    <section id="posts"></section><section id="blds" hidden></section>
+  </aside>
+  <div id="mapbox"><div id="map"></div><div id="key"></div><div id="wait"><b>Loading the map</b><i><s></s></i></div></div>
+  <aside id="panel" hidden></aside>
+</main>
+<script src="lib/maplibre-gl.js"></script><script src="app.js"></script>
+</body></html>
