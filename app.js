@@ -72,7 +72,7 @@ const pal=()=>dark()?{land:'#152832',sea:'#0b3a4d',green:'#1c3a33',ind:'#1b2d38'
 const certCol=c=>['match',['get','cert'],'ok',c.txt==='#dfeaee'?'#6cc0dd':'#0b5c7a','high',c.c.high,'medium',c.c.medium,c.c.low], statCol=c=>['match',['get','s'],'damaged','#e8971e','destroyed','#c9283a','new','#1f78d1',c.rem];
 // what kind of footage a post holds; a post with several files counts as the first of these that it has
 const TYPE={move:'Video, driving or walking',still:'Video, standing in one place',photo:'Photo'}, SHAPE={move:'M12 2.5 22 20.5H2Z',still:'M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18Z',photo:'M4 4H20V20H4Z'};
-const typeOf=m=>m.dur?m.move?'move':'still':'photo', kindOf=p=>Object.keys(TYPE).find(t=>p.media.some(m=>typeOf(m)===t));
+const typeOf=m=>m.dur||m.video?m.move?'move':'still':'photo', kindOf=p=>Object.keys(TYPE).find(t=>p.media.some(m=>typeOf(m)===t));
 const typeCol=()=>dark()?{move:'#6cc0dd',still:'#d9a2f2',photo:'#7ed492'}:{move:'#0b5c7a',still:'#8a3fa8',photo:'#1f7a3f'};
 const icon=(t,cert)=>{const S=64,x=Object.assign(document.createElement('canvas'),{width:S,height:S}).getContext('2d'),c=pal(),p=new Path2D(SHAPE[t]),col=cert==='ok'?typeCol()[t]:c.c[cert];x.scale(S/24,S/24);x.lineJoin='round';x.strokeStyle=c.halo;x.lineWidth=4;x.stroke(p);x.fillStyle=cert==='ok'?col:c.halo;x.fill(p);if(cert!=='ok'){x.strokeStyle=col;x.lineWidth=2.5;x.stroke(p)}return x.getImageData(0,0,S,S)};
 const sign=t=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS(s.namespaceURI,'path');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class','sign '+t);s.setAttribute('aria-hidden','true');p.setAttribute('d',SHAPE[t]);s.append(p);return s};
@@ -159,12 +159,13 @@ function shut(){sel=null;current();panel();draw()}
 const stopTime=x=>(x[3]?'~':'')+fmt(x[0]), stopName=q=>{const s=snap(q,true);return s&&s.d<60?shortName(edges[s.i].n):'Off the street map'};
 function panel(){const box=$('panel'),p=sel;if(video)video.pause();video=null;box.hidden=!p||mode!=='posts';map?.resize();if(box.hidden){box.replaceChildren();return}
   const m=h('div',{}),show=i=>{const x=p.media[i];if(video)video.pause();video=null;now=0;
-    if(x.dur){const v=h('video',{controls:true,playsInline:true,preload:'metadata',poster:x.t,src:x.f});
+    if(x.graphic)m.replaceChildren(h('img',{class:'graphic',alt:'Graphic media',src:x.t}),h('p',{class:'dim'},`This ${x.video?'video':'photo'} may show a dead person, so it is not on this site.`));
+    else if(x.dur){const v=h('video',{controls:true,playsInline:true,preload:'metadata',poster:x.t,src:x.f});
       if(i===0){video=v;const on=()=>{now=v.currentTime;tick()};v.addEventListener('timeupdate',on);v.addEventListener('seeking',on);v.addEventListener('play',function loop(){if(!v.paused&&v===video){on();requestAnimationFrame(loop)}})}
       // some servers can't send part of a file, which makes jumping impossible: then fetch the whole clip first
       v.addEventListener('loadedmetadata',async()=>{if(!v.seekable.length||v.seekable.end(0)<1){try{const u=URL.createObjectURL(await(await fetch(x.f)).blob());if(v.isConnected)v.src=u;else URL.revokeObjectURL(u)}catch{}}},{once:true});
       m.replaceChildren(v)}else m.replaceChildren(h('img',{class:'shot',alt:'Photo from the post',src:x.f}));
-    if(p.media.length>1)m.append(h('div',{class:'row'},...p.media.map((y,j)=>{const b=h('button',{onclick:()=>show(j)},`${y.dur?'Video':'Photo'} ${j+1}`);b.disabled=j===i;return b})));m.append(h('p',{class:'dim type'},sign(typeOf(x)),TYPE[typeOf(x)]));tick()};
+    if(p.media.length>1)m.append(h('div',{class:'row'},...p.media.map((y,j)=>{const b=h('button',{onclick:()=>show(j)},`${y.dur||y.video?'Video':'Photo'} ${j+1}`);b.disabled=j===i;return b})));m.append(h('p',{class:'dim type'},sign(typeOf(x)),TYPE[typeOf(x)]));tick()};
   box.replaceChildren(h('div',{id:'bar'},h('b',{},`${p.date}, ${p.time}`),h('button',{class:'shut','aria-label':'Close this post',title:'Close',onclick:shut},'✕')),m,
     h('h3',{},'Original text from the channel'),h('blockquote',{class:'text',lang:'ru'},p.text),h('small',{},`Post ${p.id} · `,h('a',{href:'https://t.me/mariupolnow/'+p.id,target:'_blank',rel:'noopener'},'Open on Telegram')),
     p.why?h('div',{class:'why'},badge(p),h('p',{},p.why)):'',
