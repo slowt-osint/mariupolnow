@@ -76,7 +76,8 @@ const certCol=c=>['match',['get','cert'],'ok',c.txt==='#dfeaee'?'#6cc0dd':'#0b5c
 // what kind of footage a post holds; a post with several files counts as the first of these that it has
 const DOT='M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18Z';
 const TYPE={move:'Video, driving or walking',still:'Video, standing in one place',photo:'Photo'}, SHAPE={look:'M12 21 3 6A17.5 17.5 0 0 1 21 6Z',move:DOT,still:DOT,photo:DOT};
-const typeOf=m=>m.dur||m.video?m.move?'move':'still':'photo', kindOf=p=>Object.keys(TYPE).find(t=>p.media.some(m=>typeOf(m)===t));
+const isVid=m=>!!(m.dur||m.video||m.big), lenOf=m=>m.dur||m.len||0;
+const typeOf=m=>isVid(m)?m.move?'move':'still':'photo', kindOf=p=>Object.keys(TYPE).find(t=>p.media.some(m=>typeOf(m)===t));
 const typeCol=()=>dark()?{move:'#6cc0dd',still:'#d9a2f2',photo:'#7ed492'}:{move:'#0b5c7a',still:'#8a3fa8',photo:'#1f7a3f'};
 const icon=(t,cert)=>{const S=64,x=Object.assign(document.createElement('canvas'),{width:S,height:S}).getContext('2d'),c=pal(),p=new Path2D(SHAPE[t]),col=cert==='ok'?typeCol()[t]:c.c[cert];x.scale(S/24,S/24);x.lineJoin='round';x.strokeStyle=c.halo;x.lineWidth=4;x.stroke(p);x.fillStyle=cert==='ok'?col:c.halo;x.fill(p);if(cert!=='ok'){x.strokeStyle=col;x.lineWidth=2.5;x.stroke(p)}return x.getImageData(0,0,S,S)};
 // the camera direction: a yellow fan from the marker towards what the camera sees
@@ -127,7 +128,7 @@ function draw(){if(!ready)return;const others=posts.filter(p=>shown(p)&&p!==sel)
   pins.forEach(m=>m.remove());pins=[];nowPin=null;
   if(mode!=='posts'||!sel){set('route',[]);set('cone',[]);return}
   const p=sel;set('route',p.legs.map(l=>F('LineString',l)));
-  if(p.kind==='route'){p.stops.forEach((s,i)=>pin(String(i+1),s.slice(1,3)));if(p.stops.length>1&&p.media[0].dur)nowPin=pin('',p.stops[0].slice(1,3),'now')}else pin('',p.at);
+  if(p.kind==='route'){p.stops.forEach((s,i)=>pin(String(i+1),s.slice(1,3)));if(p.stops.length>1&&lenOf(p.media[0]))nowPin=pin('',p.stops[0].slice(1,3),'now')}else pin('',p.at);
   tick()}
 function pin(t,at,c=''){const m=new maplibregl.Marker({element:h('div',{class:'pin '+c},t)}).setLngLat(at).addTo(map);pins.push(m);return m}
 function tick(){if(!sel||!ready||mode!=='posts')return;const q=posAt(sel,now);nowPin?.setLngLat(q.p);set('cone',q.b==null?[]:[F('Polygon',cone(q.p,q.b))])}
@@ -165,19 +166,25 @@ function shut(){sel=null;current();panel();draw()}
 
 /* ---------- post panel ---------- */
 const stopTime=x=>(x[3]?'~':'')+fmt(x[0]), stopName=q=>{const s=snap(q,true);return s&&s.d<60?shortName(edges[s.i].n):'Off the street map'};
+// a video that is too big for this site: a still from it that opens the post on Telegram
+const tooBig=x=>h('a',{class:'toobig',href:'https://t.me/mariupolnow/'+x.tg,target:'_blank',rel:'noopener'},h('img',{alt:'Still from the video',src:x.t}),h('span',{},h('b',{},'Video too big'),h('em',{},'Watch on Telegram'),h('small',{},`${fmt(x.len)}, ${Math.round(x.big/1048576)} MB`)));
+// without the video, a slider moves the camera along the route
+const timer=x=>{const o=h('output',{}),r=h('input',{type:'range',min:0,max:x.len,step:1,value:0,'aria-label':'Time in the video',oninput(){now=+r.value;put();tick()}}),put=()=>{o.textContent=`${fmt(now)} / ${fmt(x.len)}`};put();
+  video={pause(){},paused:true,get currentTime(){return now},set currentTime(t){now=Math.min(t,x.len);r.value=now;put();tick()}};return h('div',{class:'timer'},r,o)};
 function panel(){const box=$('panel'),p=sel;if(video)video.pause();video=null;box.hidden=!p||mode!=='posts';map?.resize();if(box.hidden){box.replaceChildren();return}
   const m=h('div',{}),show=i=>{const x=p.media[i];if(video)video.pause();video=null;now=0;
     if(x.graphic)m.replaceChildren(h('img',{class:'graphic',alt:'Graphic media',src:x.t}),h('p',{class:'dim'},`This ${x.video?'video':'photo'} may show a dead person, so it is not on this site.`));
+    else if(x.big)m.replaceChildren(tooBig(x),i===0&&p.kind==='route'&&p.stops.length>1?timer(x):'');
     else if(x.dur){const v=h('video',{controls:true,playsInline:true,preload:'metadata',poster:x.t,src:x.f});
       if(i===0){video=v;const on=()=>{now=v.currentTime;tick()};v.addEventListener('timeupdate',on);v.addEventListener('seeking',on);v.addEventListener('play',function loop(){if(!v.paused&&v===video){on();requestAnimationFrame(loop)}})}
       // some servers can't send part of a file, which makes jumping impossible: then fetch the whole clip first
       v.addEventListener('loadedmetadata',async()=>{if(!v.seekable.length||v.seekable.end(0)<1){try{const u=URL.createObjectURL(await(await fetch(x.f)).blob());if(v.isConnected)v.src=u;else URL.revokeObjectURL(u)}catch{}}},{once:true});
       m.replaceChildren(v)}else m.replaceChildren(h('img',{class:'shot',alt:'Photo from the post',src:x.f}));
-    if(p.media.length>1)m.append(h('div',{class:'row'},...p.media.map((y,j)=>{const b=h('button',{onclick:()=>show(j)},`${y.dur||y.video?'Video':'Photo'} ${y.n||j+1}`);b.disabled=j===i;return b})));m.append(h('p',{class:'dim type'},sign(typeOf(x)),TYPE[typeOf(x)]));tick()};
+    if(p.media.length>1)m.append(h('div',{class:'row'},...p.media.map((y,j)=>{const b=h('button',{onclick:()=>show(j)},`${isVid(y)?'Video':'Photo'} ${y.n||j+1}`);b.disabled=j===i;return b})));m.append(h('p',{class:'dim type'},sign(typeOf(x)),TYPE[typeOf(x)]));tick()};
   box.replaceChildren(h('div',{id:'bar'},h('b',{},`${p.date}, ${p.time}`),h('button',{class:'shut','aria-label':'Close this post',title:'Close',onclick:shut},'✕')),m,
     h('h3',{},'Original text from the channel'),h('blockquote',{class:'text',lang:'ru'},p.text),h('small',{},`Post ${p.post||p.id} · `,h('a',{href:'https://t.me/mariupolnow/'+(p.post||p.id),target:'_blank',rel:'noopener'},'Open on Telegram')),
     p.why?h('div',{class:'why'},badge(p),h('p',{},p.why)):'',
-    h('h3',{},p.loc?`Location ${p.loc[0]} of ${p.loc[1]} in this post`:'Location'),p.loc?h('div',{class:'row locs'},...posts.filter(q=>q.post===p.post).map(q=>{const b=h('button',{'aria-label':`Location ${q.loc[0]}`,onclick:()=>open(q)},String(q.loc[0]));b.disabled=q===p;return b})):'',p.stops.length>1?h('ul',{class:'stops'},...p.stops.map((x,i)=>h('li',{},h('button',{onclick(){now=x[0];if(video)video.currentTime=x[0];tick();map.easeTo({center:x.slice(1,3)})}},h('b',{},i+1),h('span',{},p.media[0].dur?stopTime(x):''),h('span',{},stopName(x.slice(1,3))))))):h('p',{},stopName(p.at)),
+    h('h3',{},p.loc?`Location ${p.loc[0]} of ${p.loc[1]} in this post`:'Location'),p.loc?h('div',{class:'row locs'},...posts.filter(q=>q.post===p.post).map(q=>{const b=h('button',{'aria-label':`Location ${q.loc[0]}`,onclick:()=>open(q)},String(q.loc[0]));b.disabled=q===p;return b})):'',p.stops.length>1?h('ul',{class:'stops'},...p.stops.map((x,i)=>h('li',{},h('button',{onclick(){now=x[0];if(video)video.currentTime=x[0];tick();map.easeTo({center:x.slice(1,3)})}},h('b',{},i+1),h('span',{},lenOf(p.media[0])?stopTime(x):''),h('span',{},stopName(x.slice(1,3))))))):h('p',{},stopName(p.at)),
     p.heading!=null&&p.kind!=='route'?h('p',{class:'dim'},`Camera direction ${p.heading}°`):'',h('button',{class:'full',onclick(){const at=posAt(p,now).p;map.easeTo({center:at});spot(at)}},'Open in Google Maps or Earth'),
     p.streets.length?h('h3',{},'Streets in this post'):'',...p.streets.map(i=>h('button',{class:'full',onclick:()=>light(i)},h('span',{},names[i][0]||names[i][1]),h('br'),h('small',{},[names[i][1],names[i][2],names[i][3]&&'older: '+names[i][3]].filter(Boolean).join(' · ')))));
   show(0);box.scrollTop=0}
