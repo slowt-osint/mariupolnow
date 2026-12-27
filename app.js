@@ -139,6 +139,10 @@ function draw(){if(!ready)return;const others=posts.filter(p=>shown(p)&&p!==sel)
   tick()}
 function pin(t,at,c=''){const m=new maplibregl.Marker({element:h('div',{class:'pin '+c},t)}).setLngLat(at).addTo(map);pins.push(m);return m}
 function tick(){if(!sel||!ready||mode!=='posts')return;const q=posAt(sel,now);nowPin?.setLngLat(q.p);set('cone',q.b==null?[]:[F('Polygon',cone(q.p,q.b),{c:TINT[kindOf(sel)]})])}
+// while a video plays the map moves along with the camera and keeps its zoom; dragging the map lets go of it until the next play
+let follow=true,hands=0;   // hands: until when the visitor is busy with the map
+function track(playing){if(!nowPin||!follow||!ready||map.isMoving()||performance.now()<hands)return;const p=posAt(sel,now).p;if(!playing)return void map.easeTo({center:p,duration:250});
+  const c=map.getCenter(),a=map.project(c),b=map.project(p);if(Math.hypot(a.x-b.x,a.y-b.y)>.3)map.jumpTo({center:[c.lng+(p[0]-c.lng)*.12,c.lat+(p[1]-c.lat)*.12]})}
 const fit=(pts,z=17)=>{const b=new maplibregl.LngLatBounds();pts.forEach(p=>b.extend(p));map.fitBounds(b,{padding:70,maxZoom:z,duration:matchMedia('(prefers-reduced-motion:reduce)').matches?0:700})};
 
 /* ---------- clicks on the map ---------- */
@@ -168,7 +172,10 @@ const count=ps=>{const n=new Set(ps.map(p=>p.post||p.id)).size;return`${n} posts
 function list(){const ps=posts.filter(shown),both=posts.some(p=>!p.ok),seg=both&&h('div',{class:'seg wide'},...[['all','All'],['ok','Confirmed']].map(([v,t])=>{const b=h('button',{onclick(){filter=v;list();draw()}},t);b.dataset.v=v;return b}));if(seg)press(seg,filter);
   $('posts').replaceChildren(h('p',{class:'count'},count(ps)),h('p',{class:'count'},'Some locations come from the Eyes on Russia project of the Centre for Information Resilience (CIR).'),seg||'',h('ul',{class:'list'},...ps.map(p=>h('li',{},h('button',{'data-id':p.id,'aria-current':p===sel,onclick:()=>open(p)},h('img',{alt:'',loading:'lazy',src:p.media[0].t}),h('span',{},h('p',{},p.text.replace(/\n+/g,' ')),h('small',{},sign(kindOf(p)),p.date+(p.loc?` · Location ${p.loc[0]} of ${p.loc[1]}`:'')),both?h('br'):'',both?badge(p):''))))))}
 function current(){document.querySelectorAll('#posts [data-id]').forEach(b=>b.setAttribute('aria-current',String(sel?.id)===b.dataset.id))}
-function open(p){if(!p)return;spotPop?.remove();sel=p;now=0;if(!shown(p)){filter='all';list()}current();$('posts').querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'});panel();draw();light(-1);if(innerWidth<821)scrollTo({top:document.querySelector('main').offsetTop});fit(p.kind==='route'&&p.legs.length?p.legs.flat():[p.at],16.8)}
+function open(p){if(!p)return;spotPop?.remove();sel=p;now=0;if(!shown(p)){filter='all';list()}current();$('posts').querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'});panel();draw();light(-1);if(innerWidth<821)scrollTo({top:document.querySelector('main').offsetTop});follow=true;
+  // show the whole route, but never zoom out from where the visitor is
+  const pts=p.kind==='route'&&p.legs.length?p.legs.flat():[p.at],b=pts.reduce((b,q)=>b.extend(q),new maplibregl.LngLatBounds()),z=map.getZoom(),c=map.cameraForBounds(b,{padding:70,maxZoom:16.8});
+  if(c&&c.zoom>z)fit(pts,16.8);else map.easeTo({center:posAt(p,0).p,duration:matchMedia('(prefers-reduced-motion:reduce)').matches?0:700})}
 function shut(){sel=null;current();panel();draw()}
 
 /* ---------- post panel ---------- */
@@ -176,14 +183,14 @@ const stopTime=x=>(x[3]?'~':'')+fmt(x[0]), stopName=q=>{const s=snap(q,true);ret
 // a video that is too big for this site: a still from it that opens the post on Telegram
 const tooBig=x=>h('a',{class:'toobig',href:'https://t.me/mariupolnow/'+x.tg,target:'_blank',rel:'noopener'},h('img',{alt:'Still from the video',src:x.t}),h('span',{},h('b',{},'Video too big'),h('em',{},'Watch on Telegram'),h('small',{},`${fmt(x.len)}, ${Math.round(x.big/1048576)} MB`)));
 // without the video, a slider moves the camera along the route
-const timer=x=>{const o=h('output',{}),r=h('input',{type:'range',min:0,max:x.len,step:1,value:0,'aria-label':'Time in the video',oninput(){now=+r.value;put();tick()}}),put=()=>{o.textContent=`${fmt(now)} / ${fmt(x.len)}`};put();
+const timer=x=>{const o=h('output',{}),r=h('input',{type:'range',min:0,max:x.len,step:1,value:0,'aria-label':'Time in the video',oninput(){now=+r.value;put();tick();follow=true;track()}}),put=()=>{o.textContent=`${fmt(now)} / ${fmt(x.len)}`};put();
   video={pause(){},paused:true,get currentTime(){return now},set currentTime(t){now=Math.min(t,x.len);r.value=now;put();tick()}};return h('div',{class:'timer'},r,o)};
 function panel(){const box=$('panel'),p=sel;if(video)video.pause();video=null;box.hidden=!p||mode!=='posts';map?.resize();if(box.hidden){box.replaceChildren();return}
   const m=h('div',{}),show=i=>{const x=p.media[i];if(video)video.pause();video=null;now=0;
     if(x.graphic)m.replaceChildren(h('img',{class:'graphic',alt:'Graphic media',src:x.t}),h('p',{class:'dim'},`This ${x.video?'video':'photo'} may show a dead person, so it is not on this site.`));
     else if(x.big)m.replaceChildren(tooBig(x),i===0&&p.kind==='route'&&p.stops.length>1?timer(x):'');
     else if(x.dur){const v=h('video',{controls:true,playsInline:true,preload:'metadata',poster:x.t,src:x.f});
-      if(i===0){video=v;const on=()=>{now=v.currentTime;tick()};v.addEventListener('timeupdate',on);v.addEventListener('seeking',on);v.addEventListener('play',function loop(){if(!v.paused&&v===video){on();requestAnimationFrame(loop)}})}
+      if(i===0){video=v;const on=()=>{now=v.currentTime;tick()},loop=()=>{if(!v.paused&&v===video){on();track(true);requestAnimationFrame(loop)}};v.addEventListener('timeupdate',on);v.addEventListener('seeking',()=>{on();if(v.paused&&v===video)track()});v.addEventListener('play',()=>{follow=true;loop()})}
       // some servers can't send part of a file, which makes jumping impossible: then fetch the whole clip first
       v.addEventListener('loadedmetadata',async()=>{if(!v.seekable.length||v.seekable.end(0)<1){try{const u=URL.createObjectURL(await(await fetch(x.f)).blob());if(v.isConnected)v.src=u;else URL.revokeObjectURL(u)}catch{}}},{once:true});
       m.replaceChildren(v)}else m.replaceChildren(h('img',{class:'shot',alt:'Photo from the post',src:x.f}));
@@ -237,6 +244,7 @@ async function start(){press($('lang'),lang);press($('mode'),mode);
   map.addControl(new maplibregl.NavigationControl(),'top-right');map.addControl(new maplibregl.ScaleControl(),'bottom-right');
   map.on('styleimagemissing',e=>{const[t,c]=e.id.split('-');if(t==='look'){if(!map.hasImage(e.id))map.addImage(e.id,fan(c),{pixelRatio:1});return}if(SHAPE[t]&&!map.hasImage(e.id))map.addImage(e.id,icon(t,c),{pixelRatio:1})});
   map.on('load',()=>{ready=true;$('wait').hidden=true;list();key();draw()});
+  map.on('dragstart',()=>follow=false);const cv=map.getCanvasContainer(),free=()=>{if(hands===1/0)hands=0};cv.addEventListener('pointerdown',()=>hands=1/0,true);addEventListener('pointerup',free);addEventListener('pointercancel',free);cv.addEventListener('wheel',()=>{if(hands!==1/0)hands=performance.now()+300},{capture:true,passive:true});
   map.on('click',click);map.on('contextmenu',e=>{e.preventDefault();spot([e.lngLat.lng,e.lngLat.lat])});for(const l of['all','lines','mark'])map.on('mousemove',l,()=>map.getCanvas().style.cursor='pointer'),map.on('mouseleave',l,()=>map.getCanvas().style.cursor='');
   matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{map.setStyle(style(),{diff:false});map.once('idle',draw)})}
 start();
