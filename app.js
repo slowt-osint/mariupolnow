@@ -73,6 +73,8 @@ const cone=(p,b)=>{const c=[p];for(let a=-30;a<=30;a+=5){const r=(b+a)*Math.PI/1
 const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches};
 // the light blue of Street View on Google Maps, always with a white border
 const BLUE={move:'#45bdea',still:'#1577b8',photo:'#45bdea',edge:'#0f7fae'};
+// the camera direction is one tint lighter than its marker
+const TINT={move:'#93daf6',still:'#62a9dc',photo:'#93daf6'};
 const pal=()=>dark()?{land:'#152832',sea:'#0b3a4d',green:'#1c3a33',ind:'#1b2d38',b:'#3a505c',bl:'#4d6673',road:'#2b4350',big:'#4a6472',rail:'#5a6f7a',txt:'#dfeaee',halo:'#10212b',c:{high:'#4cc78c',medium:'#f0b03f',low:'#ff8088'},rem:'#c4cad3'}:{land:'#edf0ee',sea:'#a9cddc',green:'#d3e3cd',ind:'#e2e2df',b:'#c9ced0',bl:'#adb5b9',road:'#ffffff',big:'#fbe3a6',rail:'#98a4a9',txt:'#1b3a48',halo:'#ffffff',c:{high:'#13774b',medium:'#c17c00',low:'#c02b3c'},rem:'#4a4f57'};
 const certCol=c=>['match',['get','cert'],'ok',BLUE.move,'high',c.c.high,'medium',c.c.medium,c.c.low], statCol=c=>['match',['get','s'],'damaged','#e8971e','destroyed','#c9283a','new','#1f78d1',c.rem];
 // what kind of footage a post holds; a post with several files counts as the first of these that it has
@@ -83,8 +85,8 @@ const typeOf=m=>isVid(m)?m.move?'move':'still':'photo', kindOf=p=>Object.keys(TY
 const icon=(t,cert)=>{const S=64,x=Object.assign(document.createElement('canvas'),{width:S,height:S}).getContext('2d'),c=pal(),p=new Path2D(SHAPE[t]),disc=new Path2D(DOT);x.scale(S/24,S/24);
   x.strokeStyle='rgba(16,48,63,.45)';x.lineWidth=5.6;x.stroke(disc);x.strokeStyle='#fff';x.lineWidth=4.4;x.stroke(disc);x.fillStyle='#fff';x.fill(disc);
   if(cert==='ok'){x.fillStyle=BLUE[t];x.fill(p,'evenodd')}else{x.strokeStyle=c.c[cert];x.lineWidth=2.5;x.stroke(disc)}return x.getImageData(0,0,S,S)};
-// the camera direction: a yellow fan from the marker towards what the camera sees
-const fan=()=>{const S=96,x=Object.assign(document.createElement('canvas'),{width:S,height:S}).getContext('2d');x.lineJoin='round';x.beginPath();x.moveTo(48,48);x.arc(48,48,45,-Math.PI*2/3,-Math.PI/3);x.closePath();x.fillStyle='#ffb703';x.fill();x.strokeStyle=dark()?'#10212b':'#8a5a00';x.lineWidth=3;x.stroke();return x.getImageData(0,0,S,S)};
+// the camera direction: a fan from the marker towards what the camera sees
+const fan=t=>{const S=96,x=Object.assign(document.createElement('canvas'),{width:S,height:S}).getContext('2d');x.lineJoin='round';x.beginPath();x.moveTo(48,48);x.arc(48,48,42,-Math.PI*2/3,-Math.PI/3);x.closePath();x.strokeStyle='rgba(16,48,63,.55)';x.lineWidth=10;x.stroke();x.strokeStyle='#fff';x.lineWidth=6;x.stroke();x.fillStyle=TINT[t];x.fill();return x.getImageData(0,0,S,S)};
 const sign=t=>{const N='http://www.w3.org/2000/svg',s=document.createElementNS(N,'svg'),add=(d,c)=>{const p=document.createElementNS(N,'path');p.setAttribute('d',d);p.setAttribute('fill-rule','evenodd');if(c)p.setAttribute('class',c);s.append(p)};s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class','sign '+t);s.setAttribute('aria-hidden','true');if(t!=='look')add(DOT,'rim');add(SHAPE[t]);return s};
 const label=()=>lang==='all'?['get','all']:['get',lang];
 function style(){const c=pal(),src=d=>({type:'geojson',data:d||FC([])}),W=(a,b)=>['interpolate',['exponential',1.6],['zoom'],11,a,18,b],any=['match',['get','c'],[0,1],3,[2,3],2,[4,5],1.2,.5];
@@ -107,7 +109,8 @@ function style(){const c=pal(),src=d=>({type:'geojson',data:d||FC([])}),W=(a,b)=
   {id:'marks',type:'line',source:'marks',filter:['==',['get','sel'],1],paint:{'line-color':'#ffd23f','line-width':4}},
   {id:'linesc',type:'line',source:'lines',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],11,3.5,16,8]}},
   {id:'lines',type:'line',source:'lines',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':certCol(c),'line-width':['interpolate',['linear'],['zoom'],11,2,16,5]}},
-  {id:'cone',type:'fill',source:'cone',paint:{'fill-color':'#ffb703','fill-opacity':.5}},
+  {id:'cone',type:'fill',source:'cone',paint:{'fill-color':['get','c'],'fill-opacity':.6}},
+  {id:'conel',type:'line',source:'cone',layout:{'line-join':'round'},paint:{'line-color':BLUE.edge,'line-width':1.5}},
   {id:'routec',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':10}},
   {id:'route',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':BLUE.move,'line-width':6}},
   {id:'arrow',type:'symbol',source:'route',layout:{'symbol-placement':'line','symbol-spacing':70,'text-field':'>','text-size':16,'text-keep-upright':false,'text-allow-overlap':true},paint:{'text-color':'#fff','text-halo-color':BLUE.edge,'text-halo-width':2}},
@@ -115,7 +118,7 @@ function style(){const c=pal(),src=d=>({type:'geojson',data:d||FC([])}),W=(a,b)=
   {id:'land',type:'symbol',source:'land',minzoom:15.2,layout:{'text-field':['get','n'],'text-size':12,'text-max-width':9},paint:{'text-color':c.txt,'text-opacity':.75,'text-halo-color':c.halo,'text-halo-width':1.5}},
   {id:'hn',type:'symbol',source:'city','source-layer':'hn',minzoom:16.3,layout:{'text-field':['get','h'],'text-size':['interpolate',['linear'],['zoom'],16.3,10,19,14],'text-padding':1},paint:{'text-color':c.txt,'text-halo-color':c.halo,'text-halo-width':1.4}},
   {id:'dots',type:'symbol',source:'dots',minzoom:15.5,layout:{'text-field':['format',...[0,1,2,3].flatMap(i=>[['case',['has','m'+i],'\u25cf',''],{'text-color':['match',['coalesce',['get','m'+i],''],'damaged','#e8971e','destroyed','#c9283a','new','#1f78d1',c.rem]}])],'text-size':20,'text-allow-overlap':true},paint:{'text-halo-color':c.halo,'text-halo-width':2.5}},
-  {id:'look',type:'symbol',source:'all',filter:['has','b'],layout:{'icon-image':'look','icon-size':['interpolate',['linear'],['zoom'],11,.24,16,.44],'icon-rotate':['get','b'],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}},
+  {id:'look',type:'symbol',source:'all',filter:['has','b'],layout:{'icon-image':['concat','look-',['get','t']],'icon-size':['interpolate',['linear'],['zoom'],11,.24,16,.44],'icon-rotate':['get','b'],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}},
   {id:'all',type:'symbol',source:'all',layout:{'icon-image':['get','icon'],'icon-size':['interpolate',['linear'],['zoom'],11,.18,16,.28],'icon-allow-overlap':true,'icon-ignore-placement':true}}
   ]}}
 let D={},pins=[],nowPin=null;
@@ -125,7 +128,7 @@ const ring=id=>{const x=bld[bIx.get(id)];return x?x.r:[]};
 const set=(s,f)=>map.getSource(s)?.setData(FC(f));
 const last=l=>l[l.length-1].s, shown=p=>filter==='all'||p.ok, certOf=p=>p.ok?'ok':p.cert;
 function draw(){if(!ready)return;const others=posts.filter(p=>shown(p)&&p!==sel);
-  set('all',others.map(p=>{const b=posAt(p,0).b;return F('Point',p.at,{id:p.id,icon:kindOf(p)+'-'+certOf(p),...b==null?{}:{b}})}));
+  set('all',others.map(p=>{const b=posAt(p,0).b;return F('Point',p.at,{id:p.id,icon:kindOf(p)+'-'+certOf(p),t:kindOf(p),...b==null?{}:{b}})}));
   set('lines',others.filter(p=>p.legs.length).map(p=>F('LineString',p.legs.flat(),{id:p.id,cert:certOf(p)})));
   set('marks',[...marks].map(([id,l])=>F('Polygon',[ring(id)],{id,s:last(l),sel:0})).concat(mode==='bld'&&bSel&&bIx.has(bSel)?[F('Polygon',[ring(bSel)],{id:bSel,s:'none',sel:1})]:[]));
   set('dots',[...marks].flatMap(([id,l])=>{if(l.length<2)return[];const o={};l.slice(-4).forEach((x,i)=>o['m'+i]=x.s);return[F('Point',mid(ring(id)),o)]}));
@@ -135,7 +138,7 @@ function draw(){if(!ready)return;const others=posts.filter(p=>shown(p)&&p!==sel)
   if(p.kind==='route'){p.stops.forEach((s,i)=>pin(String(i+1),s.slice(1,3)));if(p.stops.length>1&&lenOf(p.media[0]))nowPin=pin('',p.stops[0].slice(1,3),'now')}else pin('',p.at);
   tick()}
 function pin(t,at,c=''){const m=new maplibregl.Marker({element:h('div',{class:'pin '+c},t)}).setLngLat(at).addTo(map);pins.push(m);return m}
-function tick(){if(!sel||!ready||mode!=='posts')return;const q=posAt(sel,now);nowPin?.setLngLat(q.p);set('cone',q.b==null?[]:[F('Polygon',cone(q.p,q.b))])}
+function tick(){if(!sel||!ready||mode!=='posts')return;const q=posAt(sel,now);nowPin?.setLngLat(q.p);set('cone',q.b==null?[]:[F('Polygon',cone(q.p,q.b),{c:TINT[kindOf(sel)]})])}
 const fit=(pts,z=17)=>{const b=new maplibregl.LngLatBounds();pts.forEach(p=>b.extend(p));map.fitBounds(b,{padding:70,maxZoom:z,duration:matchMedia('(prefers-reduced-motion:reduce)').matches?0:700})};
 
 /* ---------- clicks on the map ---------- */
@@ -232,7 +235,7 @@ async function start(){press($('lang'),lang);press($('mode'),mode);
   try{map=new maplibregl.Map({container:'map',style:style(),center:[37.565,47.105],zoom:12,minZoom:10.5,maxZoom:20,maxBounds:[[37.3,46.98],[37.85,47.25]],attributionControl:{compact:true,customAttribution:'© OpenStreetMap contributors, Overture Maps Foundation, Microsoft'}})}
   catch{$('wait').replaceChildren(h('b',{},'This browser can’t draw the map. Turn on hardware acceleration (WebGL) and reload.'));return}
   map.addControl(new maplibregl.NavigationControl(),'top-right');map.addControl(new maplibregl.ScaleControl(),'bottom-right');
-  map.on('styleimagemissing',e=>{if(e.id==='look'){if(!map.hasImage('look'))map.addImage('look',fan(),{pixelRatio:1});return}const[t,c]=e.id.split('-');if(SHAPE[t]&&!map.hasImage(e.id))map.addImage(e.id,icon(t,c),{pixelRatio:1})});
+  map.on('styleimagemissing',e=>{const[t,c]=e.id.split('-');if(t==='look'){if(!map.hasImage(e.id))map.addImage(e.id,fan(c),{pixelRatio:1});return}if(SHAPE[t]&&!map.hasImage(e.id))map.addImage(e.id,icon(t,c),{pixelRatio:1})});
   map.on('load',()=>{ready=true;$('wait').hidden=true;list();key();draw()});
   map.on('click',click);map.on('contextmenu',e=>{e.preventDefault();spot([e.lngLat.lng,e.lngLat.lat])});for(const l of['all','lines','mark'])map.on('mousemove',l,()=>map.getCanvas().style.cursor='pointer'),map.on('mouseleave',l,()=>map.getCanvas().style.cursor='');
   matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{map.setStyle(style(),{diff:false});map.once('idle',draw)})}
