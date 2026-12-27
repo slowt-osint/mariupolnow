@@ -130,6 +130,7 @@ const ESRI='Esri, Maxar, Earthstar Geographics, and the GIS User Community', BAS
 let base='map',satDates=null;
 // the image dates differ from place to place: this finds the one in the middle of the map
 const inside=(p,rs)=>{let c=false;for(const r of rs)for(let i=1;i<r.length;i++){const a=r[i-1],b=r[i];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
+// the image date and the credit stand in the top bar, or on the map where the bar has no room
 function satLabel(){const box=$('sat');box.hidden=base==='map';if(box.hidden)return;const c=map.getCenter(),d=satDates?.[base.slice(1)].filter(([,r])=>inside([c.lng,c.lat],r)).map(x=>x[0]).sort().pop();
   box.replaceChildren(h('b',{},d?'Image taken '+new Date(Date.UTC(d/1e4|0,(d/100|0)%100-1,d%100)).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}):BASES[base].t),h('small',{},'Source: '+ESRI))}
 function satStyle(){if(base!=='map'&&!map.getSource('at-'+base))map.addSource('at-'+base,{type:'raster',tileSize:256,maxzoom:BASES[base].max,bounds:[37.3,46.98,37.85,47.25],tiles:[`https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/${BASES[base].rel}/{z}/{y}/{x}`]});
@@ -261,7 +262,7 @@ async function start(){press($('lang'),lang);press($('mode'),mode);
   buildGrid();buildTiles();maplibregl.addProtocol('city',async({url})=>{const[z,x,y]=url.slice(7).split('/').map(Number);return{data:cityTile(z,x,y)}});
   try{map=new maplibregl.Map({container:'map',style:style(),center:[37.565,47.105],zoom:12,minZoom:10.5,maxZoom:20,maxBounds:[[37.3,46.98],[37.85,47.25]],attributionControl:{compact:true,customAttribution:'© OpenStreetMap contributors, Overture Maps Foundation, Microsoft'}})}
   catch{$('wait').replaceChildren(h('b',{},'This browser can’t draw the map. Turn on hardware acceleration (WebGL) and reload.'));return}
-  map.addControl(new maplibregl.NavigationControl(),'top-right');map.addControl(new maplibregl.ScaleControl(),'bottom-right');if(SATELLITE){map.addControl(baseSwitch,'top-right');map.on('moveend',satLabel)}
+  map.addControl(new maplibregl.NavigationControl(),'top-right');map.addControl(new maplibregl.ScaleControl(),'bottom-right');if(SATELLITE){map.addControl(baseSwitch,'top-right');const wide=matchMedia('(min-width:1300px)'),place=()=>wide.matches?document.querySelector('header').append($('sat')):$('mapbox').append($('sat'));place();wide.addEventListener('change',place);map.on('moveend',satLabel)}
   map.on('styleimagemissing',e=>{const[t,c]=e.id.split('-');if(t==='look'){if(!map.hasImage(e.id))map.addImage(e.id,fan(c),{pixelRatio:1});return}if(SHAPE[t]&&!map.hasImage(e.id))map.addImage(e.id,icon(t,c),{pixelRatio:1})});
   map.on('load',()=>{ready=true;$('wait').hidden=true;list();key();draw()});
   map.on('dragstart',()=>follow=false);const cv=map.getCanvasContainer(),free=()=>{if(hands===1/0)hands=0};cv.addEventListener('pointerdown',()=>hands=1/0,true);addEventListener('pointerup',free);addEventListener('pointercancel',free);cv.addEventListener('wheel',()=>{if(hands!==1/0)hands=performance.now()+300},{capture:true,passive:true});
