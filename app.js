@@ -122,6 +122,26 @@ function style(){const c=pal(),src=d=>({type:'geojson',data:d||FC([])}),W=(a,b)=
   {id:'all',type:'symbol',source:'all',layout:{'icon-image':['get','icon'],'icon-size':['interpolate',['linear'],['zoom'],11,.18,16,.28],'icon-allow-overlap':true,'icon-ignore-placement':true}}
   ]}}
 let D={},pins=[],nowPin=null;
+
+/* ---------- satellite images ---------- */
+// set this to false to take the satellite views off the site
+const SATELLITE=true;
+const ESRI='Esri, Maxar, Earthstar Geographics, and the GIS User Community', BASES={map:{t:'Map'},s2021:{t:'Satellite 2021',s:'before the invasion',rel:48232,max:17},s2022:{t:'Satellite 2022',s:'29 March or 31 July',rel:57965,max:18}};
+let base='map',satDates=null;
+// the image dates differ from place to place: this finds the one in the middle of the map
+const inside=(p,rs)=>{let c=false;for(const r of rs)for(let i=1;i<r.length;i++){const a=r[i-1],b=r[i];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
+function satLabel(){const box=$('sat');box.hidden=base==='map';if(box.hidden)return;const c=map.getCenter(),d=satDates?.[base.slice(1)].filter(([,r])=>inside([c.lng,c.lat],r)).map(x=>x[0]).sort().pop();
+  box.replaceChildren(h('b',{},d?'Image taken '+new Date(Date.UTC(d/1e4|0,(d/100|0)%100-1,d%100)).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}):BASES[base].t),h('small',{},'Source: '+ESRI))}
+function satStyle(){if(base!=='map'&&!map.getSource('at-'+base))map.addSource('at-'+base,{type:'raster',tileSize:256,maxzoom:BASES[base].max,bounds:[37.3,46.98,37.85,47.25],tiles:[`https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/${BASES[base].rel}/{z}/{y}/{x}`]});
+  for(const b of['s2021','s2022']){if(b===base&&!map.getLayer('at-'+b))map.addLayer({id:'at-'+b,type:'raster',source:'at-'+b},'hi');if(map.getLayer('at-'+b))map.setLayoutProperty('at-'+b,'visibility',b===base?'visible':'none')}
+  const on=base!=='map',c=pal();for(const l of['ind','green','sea','stream','path','rail','svc','road','big'])map.setLayoutProperty(l,'visibility',on?'none':'visible');map.setPaintProperty('bld','fill-opacity',on?0:1);
+  for(const l of['names','land','hn']){map.setPaintProperty(l,'text-color',on?'#fff':c.txt);map.setPaintProperty(l,'text-halo-color',on?'#10212b':c.halo)}map.setPaintProperty('land','text-opacity',on?1:.75)}
+async function setBase(b){base=b;satStyle();satLabel();if(b!=='map'&&!satDates){try{satDates=await(await fetch('satdates.json')).json()}catch{}satLabel()}}
+const baseSwitch={onAdd(){const menu=h('div',{class:'bases',role:'group','aria-label':'Background map',hidden:true}),show=o=>{menu.hidden=!o;b.setAttribute('aria-expanded',o)},b=h('button',{type:'button',title:'Background map','aria-label':'Background map','aria-expanded':'false',onclick:()=>show(menu.hidden)});
+    b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 8.5 12 14l9.5-5.5Z"/><path d="m3.5 13 8.5 5 8.5-5"/></svg>';
+    for(const[k,v]of Object.entries(BASES)){const o=h('button',{type:'button','aria-pressed':String(k===base),onclick(){menu.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===o));setBase(k);show(false)}},h('b',{},v.t),v.s?h('small',{},v.s):'');menu.append(o)}
+    map.on('click',()=>show(false));this.el=h('div',{class:'maplibregl-ctrl maplibregl-ctrl-group layers'},b,menu);this.el.addEventListener('keydown',e=>{if(e.key==='Escape'){show(false);b.focus()}});return this.el},onRemove(){this.el.remove()}};
+
 const mid=r=>{let a=1/0,b=1/0,c=-1/0,d=-1/0;for(const p of r){a=Math.min(a,p[0]);c=Math.max(c,p[0]);b=Math.min(b,p[1]);d=Math.max(d,p[1])}return[(a+c)/2,(b+d)/2]};
 const addr=b=>b?.h?`${typeof b.st==='number'?shortName(b.st):b.st||''} ${b.h}`.trim():'';
 const ring=id=>{const x=bld[bIx.get(id)];return x?x.r:[]};
@@ -241,11 +261,11 @@ async function start(){press($('lang'),lang);press($('mode'),mode);
   buildGrid();buildTiles();maplibregl.addProtocol('city',async({url})=>{const[z,x,y]=url.slice(7).split('/').map(Number);return{data:cityTile(z,x,y)}});
   try{map=new maplibregl.Map({container:'map',style:style(),center:[37.565,47.105],zoom:12,minZoom:10.5,maxZoom:20,maxBounds:[[37.3,46.98],[37.85,47.25]],attributionControl:{compact:true,customAttribution:'© OpenStreetMap contributors, Overture Maps Foundation, Microsoft'}})}
   catch{$('wait').replaceChildren(h('b',{},'This browser can’t draw the map. Turn on hardware acceleration (WebGL) and reload.'));return}
-  map.addControl(new maplibregl.NavigationControl(),'top-right');map.addControl(new maplibregl.ScaleControl(),'bottom-right');
+  map.addControl(new maplibregl.NavigationControl(),'top-right');map.addControl(new maplibregl.ScaleControl(),'bottom-right');if(SATELLITE){map.addControl(baseSwitch,'top-right');map.on('moveend',satLabel)}
   map.on('styleimagemissing',e=>{const[t,c]=e.id.split('-');if(t==='look'){if(!map.hasImage(e.id))map.addImage(e.id,fan(c),{pixelRatio:1});return}if(SHAPE[t]&&!map.hasImage(e.id))map.addImage(e.id,icon(t,c),{pixelRatio:1})});
   map.on('load',()=>{ready=true;$('wait').hidden=true;list();key();draw()});
   map.on('dragstart',()=>follow=false);const cv=map.getCanvasContainer(),free=()=>{if(hands===1/0)hands=0};cv.addEventListener('pointerdown',()=>hands=1/0,true);addEventListener('pointerup',free);addEventListener('pointercancel',free);cv.addEventListener('wheel',()=>{if(hands!==1/0)hands=performance.now()+300},{capture:true,passive:true});
   map.on('click',click);map.on('contextmenu',e=>{e.preventDefault();spot([e.lngLat.lng,e.lngLat.lat])});for(const l of['all','lines','mark'])map.on('mousemove',l,()=>map.getCanvas().style.cursor='pointer'),map.on('mouseleave',l,()=>map.getCanvas().style.cursor='');
-  matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{map.setStyle(style(),{diff:false});map.once('idle',draw)})}
+  matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{map.setStyle(style(),{diff:false});if(base!=='map')map.once('styledata',satStyle);map.once('idle',draw)})}
 start();
 }
