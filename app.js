@@ -71,18 +71,21 @@ const cone=(p,b)=>{const c=[p];for(let a=-30;a<=30;a+=5){const r=(b+a)*Math.PI/1
 
 /* ---------- map ---------- */
 const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches};
+// the light blue of Street View on Google Maps, always with a white border
+const BLUE={move:'#45bdea',still:'#1577b8',photo:'#45bdea',edge:'#0f7fae'};
 const pal=()=>dark()?{land:'#152832',sea:'#0b3a4d',green:'#1c3a33',ind:'#1b2d38',b:'#3a505c',bl:'#4d6673',road:'#2b4350',big:'#4a6472',rail:'#5a6f7a',txt:'#dfeaee',halo:'#10212b',c:{high:'#4cc78c',medium:'#f0b03f',low:'#ff8088'},rem:'#c4cad3'}:{land:'#edf0ee',sea:'#a9cddc',green:'#d3e3cd',ind:'#e2e2df',b:'#c9ced0',bl:'#adb5b9',road:'#ffffff',big:'#fbe3a6',rail:'#98a4a9',txt:'#1b3a48',halo:'#ffffff',c:{high:'#13774b',medium:'#c17c00',low:'#c02b3c'},rem:'#4a4f57'};
-const certCol=c=>['match',['get','cert'],'ok',c.txt==='#dfeaee'?'#6cc0dd':'#0b5c7a','high',c.c.high,'medium',c.c.medium,c.c.low], statCol=c=>['match',['get','s'],'damaged','#e8971e','destroyed','#c9283a','new','#1f78d1',c.rem];
+const certCol=c=>['match',['get','cert'],'ok',BLUE.move,'high',c.c.high,'medium',c.c.medium,c.c.low], statCol=c=>['match',['get','s'],'damaged','#e8971e','destroyed','#c9283a','new','#1f78d1',c.rem];
 // what kind of footage a post holds; a post with several files counts as the first of these that it has
 const DOT='M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18Z';
-const TYPE={move:'Video, driving or walking',still:'Video, standing in one place',photo:'Photo'}, SHAPE={look:'M12 21 3 6A17.5 17.5 0 0 1 21 6Z',move:DOT,still:DOT,photo:DOT};
+const TYPE={move:'Video, driving or walking',still:'Video, standing in one place',photo:'Photo'}, SHAPE={look:'M12 21 3 6A17.5 17.5 0 0 1 21 6Z',move:DOT,still:DOT,photo:DOT+'M12 8.4a3.6 3.6 0 1 0 0 7.2a3.6 3.6 0 1 0 0-7.2Z'};
 const isVid=m=>!!(m.dur||m.video||m.big), lenOf=m=>m.dur||m.len||0;
 const typeOf=m=>isVid(m)?m.move?'move':'still':'photo', kindOf=p=>Object.keys(TYPE).find(t=>p.media.some(m=>typeOf(m)===t));
-const typeCol=()=>dark()?{move:'#6cc0dd',still:'#d9a2f2',photo:'#7ed492'}:{move:'#0b5c7a',still:'#8a3fa8',photo:'#1f7a3f'};
-const icon=(t,cert)=>{const S=64,x=Object.assign(document.createElement('canvas'),{width:S,height:S}).getContext('2d'),c=pal(),p=new Path2D(SHAPE[t]),col=cert==='ok'?typeCol()[t]:c.c[cert];x.scale(S/24,S/24);x.lineJoin='round';x.strokeStyle=c.halo;x.lineWidth=4;x.stroke(p);x.fillStyle=cert==='ok'?col:c.halo;x.fill(p);if(cert!=='ok'){x.strokeStyle=col;x.lineWidth=2.5;x.stroke(p)}return x.getImageData(0,0,S,S)};
+const icon=(t,cert)=>{const S=64,x=Object.assign(document.createElement('canvas'),{width:S,height:S}).getContext('2d'),c=pal(),p=new Path2D(SHAPE[t]),disc=new Path2D(DOT);x.scale(S/24,S/24);
+  x.strokeStyle='rgba(16,48,63,.45)';x.lineWidth=5.6;x.stroke(disc);x.strokeStyle='#fff';x.lineWidth=4.4;x.stroke(disc);x.fillStyle='#fff';x.fill(disc);
+  if(cert==='ok'){x.fillStyle=BLUE[t];x.fill(p,'evenodd')}else{x.strokeStyle=c.c[cert];x.lineWidth=2.5;x.stroke(disc)}return x.getImageData(0,0,S,S)};
 // the camera direction: a yellow fan from the marker towards what the camera sees
 const fan=()=>{const S=96,x=Object.assign(document.createElement('canvas'),{width:S,height:S}).getContext('2d');x.lineJoin='round';x.beginPath();x.moveTo(48,48);x.arc(48,48,45,-Math.PI*2/3,-Math.PI/3);x.closePath();x.fillStyle='#ffb703';x.fill();x.strokeStyle=dark()?'#10212b':'#8a5a00';x.lineWidth=3;x.stroke();return x.getImageData(0,0,S,S)};
-const sign=t=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS(s.namespaceURI,'path');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class','sign '+t);s.setAttribute('aria-hidden','true');p.setAttribute('d',SHAPE[t]);s.append(p);return s};
+const sign=t=>{const N='http://www.w3.org/2000/svg',s=document.createElementNS(N,'svg'),add=(d,c)=>{const p=document.createElementNS(N,'path');p.setAttribute('d',d);p.setAttribute('fill-rule','evenodd');if(c)p.setAttribute('class',c);s.append(p)};s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class','sign '+t);s.setAttribute('aria-hidden','true');if(t!=='look')add(DOT,'rim');add(SHAPE[t]);return s};
 const label=()=>lang==='all'?['get','all']:['get',lang];
 function style(){const c=pal(),src=d=>({type:'geojson',data:d||FC([])}),W=(a,b)=>['interpolate',['exponential',1.6],['zoom'],11,a,18,b],any=['match',['get','c'],[0,1],3,[2,3],2,[4,5],1.2,.5];
   return{version:8,sources:{base:src(D.base),city:{type:'vector',tiles:['city://{z}/{x}/{y}'],minzoom:10,maxzoom:TZ,bounds:[37.2,46.9,37.95,47.35]},labels:{...src(D.labels),maxzoom:13,tolerance:.1},land:src(D.land),hi:src(),marks:src(),dots:src(),all:src(),lines:src(),route:src(),cone:src(),draft:src()},layers:[
@@ -102,11 +105,12 @@ function style(){const c=pal(),src=d=>({type:'geojson',data:d||FC([])}),W=(a,b)=
   {id:'markl',type:'line',source:'marks',filter:['all',['==',['get','sel'],0],['!=',['get','s'],'removed']],paint:{'line-color':statCol(c),'line-width':1.5}},
   {id:'markd',type:'line',source:'marks',filter:['==',['get','s'],'removed'],paint:{'line-color':c.rem,'line-width':2,'line-dasharray':[2,1.5]}},
   {id:'marks',type:'line',source:'marks',filter:['==',['get','sel'],1],paint:{'line-color':'#ffd23f','line-width':4}},
-  {id:'lines',type:'line',source:'lines',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':certCol(c),'line-width':4,'line-opacity':.55}},
+  {id:'linesc',type:'line',source:'lines',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],11,3.5,16,8]}},
+  {id:'lines',type:'line',source:'lines',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':certCol(c),'line-width':['interpolate',['linear'],['zoom'],11,2,16,5]}},
   {id:'cone',type:'fill',source:'cone',paint:{'fill-color':'#ffb703','fill-opacity':.5}},
-  {id:'routec',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':9}},
-  {id:'route',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#0b5c7a','line-width':5}},
-  {id:'arrow',type:'symbol',source:'route',layout:{'symbol-placement':'line','symbol-spacing':70,'text-field':'>','text-size':16,'text-keep-upright':false,'text-allow-overlap':true},paint:{'text-color':'#fff','text-halo-color':'#0b5c7a','text-halo-width':2}},
+  {id:'routec',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':10}},
+  {id:'route',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':BLUE.move,'line-width':6}},
+  {id:'arrow',type:'symbol',source:'route',layout:{'symbol-placement':'line','symbol-spacing':70,'text-field':'>','text-size':16,'text-keep-upright':false,'text-allow-overlap':true},paint:{'text-color':'#fff','text-halo-color':BLUE.edge,'text-halo-width':2}},
   {id:'names',type:'symbol',source:'labels',minzoom:13,filter:['any',['<=',['get','r'],3],['>=',['zoom'],15]],layout:{'symbol-placement':'line','symbol-sort-key':['get','r'],'text-field':label(),'text-size':['interpolate',['linear'],['zoom'],13,11,18,15],'symbol-spacing':360,'text-padding':6,'text-max-angle':35},paint:{'text-color':c.txt,'text-halo-color':c.halo,'text-halo-width':2}},
   {id:'land',type:'symbol',source:'land',minzoom:15.2,layout:{'text-field':['get','n'],'text-size':12,'text-max-width':9},paint:{'text-color':c.txt,'text-opacity':.75,'text-halo-color':c.halo,'text-halo-width':1.5}},
   {id:'hn',type:'symbol',source:'city','source-layer':'hn',minzoom:16.3,layout:{'text-field':['get','h'],'text-size':['interpolate',['linear'],['zoom'],16.3,10,19,14],'text-padding':1},paint:{'text-color':c.txt,'text-halo-color':c.halo,'text-halo-width':1.4}},
