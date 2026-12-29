@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { BURNING, GREY_N, SEEN } from './data.js';
-import { marks } from './soot.js';
+import { BURNING, GREY_N, SEEN } from './data.js?v=641a29e2';
+import { marks } from './soot.js?v=641a29e2';
 export const H = 2.8, BASE = 1, L = 89, D = 12.4;
 const W = 89 / 32, x0 = -L / 2, zN = -D / 2, zS = D / 2;
 const NW = [3.3, 2.9, 2.9, 4.05, 2.9, 2.9, 3.3];
