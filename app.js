@@ -166,6 +166,14 @@ function track(playing){if(!nowPin||!follow||!ready||map.isMoving()||performance
   const c=map.getCenter(),a=map.project(c),b=map.project(p);if(Math.hypot(a.x-b.x,a.y-b.y)>.3)map.jumpTo({center:[c.lng+(p[0]-c.lng)*.12,c.lat+(p[1]-c.lat)*.12]})}
 const fit=(pts,z=17)=>{const b=new maplibregl.LngLatBounds();pts.forEach(p=>b.extend(p));map.fitBounds(b,{padding:70,maxZoom:z,duration:matchMedia('(prefers-reduced-motion:reduce)').matches?0:700})};
 
+/* ---------- 3D models of buildings ---------- */
+// a small 3D button beside the house number, from the zoom where the numbers show; the model loads only when someone opens it
+const MODELS=[{st:'Kyivska',h:'96',t:'Kyivska 96 in 3D',s:'Reconstructed from footage. Parts that were not filmed are assumed.',src:'3d/kyivska-96/index.html'}];
+function model(m,from){document.querySelectorAll('video').forEach(v=>v.pause());spotPop?.remove();const f=h('iframe',{src:m.src,title:m.t}),d=h('dialog',{class:'model','aria-label':m.t},h('div',{class:'top'},h('div',{},h('b',{},m.t),h('small',{},m.s)),h('button',{type:'button',onclick:()=>d.close()},'Close')),f);
+  f.addEventListener('load',()=>f.contentWindow?.addEventListener('keydown',e=>{if(e.key==='Escape')d.close()}));d.addEventListener('close',()=>{d.remove();from.focus()});document.body.append(d);d.showModal()}
+function modelButtons(){for(const m of MODELS){const b=bld.find(b=>b.h===m.h&&names[b.st]?.[2]?.startsWith(m.st));if(!b)continue;
+  const e=h('button',{type:'button',class:'m3d',title:m.t,'aria-label':`Open ${m.t}`,onclick(x){x.stopPropagation();model(m,e)}},'3D'),show=()=>e.hidden=map.getZoom()<16.3;new maplibregl.Marker({element:e,anchor:'left',offset:[13,0]}).setLngLat(mid(b.r)).addTo(map);show();map.on('zoom',show)}}
+
 /* ---------- clicks on the map ---------- */
 const bldAt=pt=>{const f=map.queryRenderedFeatures(pt,{layers:['mark','bld']}),m=f.find(x=>x.layer.id==='mark'),b=f.find(x=>x.layer.id==='bld');return m?m.properties.id:b?bld[b.id].id:null};
 function click(e){const at=[e.lngLat.lng,e.lngLat.lat];
@@ -264,7 +272,7 @@ async function start(){press($('lang'),lang);press($('mode'),mode);
   catch{$('wait').replaceChildren(h('b',{},'This browser can’t draw the map. Turn on hardware acceleration (WebGL) and reload.'));return}
   map.addControl(new maplibregl.NavigationControl(),'top-right');map.addControl(new maplibregl.ScaleControl(),'bottom-right');if(SATELLITE){map.addControl(baseSwitch,'top-right');const wide=matchMedia('(min-width:1300px)'),place=()=>wide.matches?document.querySelector('header').append($('sat')):$('mapbox').append($('sat'));place();wide.addEventListener('change',place);map.on('moveend',satLabel)}
   map.on('styleimagemissing',e=>{const[t,c]=e.id.split('-');if(t==='look'){if(!map.hasImage(e.id))map.addImage(e.id,fan(c),{pixelRatio:1});return}if(SHAPE[t]&&!map.hasImage(e.id))map.addImage(e.id,icon(t,c),{pixelRatio:1})});
-  map.on('load',()=>{ready=true;$('wait').hidden=true;list();key();draw()});
+  map.on('load',()=>{ready=true;$('wait').hidden=true;list();key();draw();modelButtons()});
   map.on('dragstart',()=>follow=false);const cv=map.getCanvasContainer(),free=()=>{if(hands===1/0)hands=0};cv.addEventListener('pointerdown',()=>hands=1/0,true);addEventListener('pointerup',free);addEventListener('pointercancel',free);cv.addEventListener('wheel',()=>{if(hands!==1/0)hands=performance.now()+300},{capture:true,passive:true});
   map.on('click',click);map.on('contextmenu',e=>{e.preventDefault();spot([e.lngLat.lng,e.lngLat.lat])});for(const l of['all','lines','mark'])map.on('mousemove',l,()=>map.getCanvas().style.cursor='pointer'),map.on('mouseleave',l,()=>map.getCanvas().style.cursor='');
   matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{map.setStyle(style(),{diff:false});if(base!=='map')map.once('styledata',satStyle);map.once('idle',draw)})}
