@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SEEN, SOUTH, NORTH, X0, ZS, ZN } from './data.js?v=34decc1d';
+import { SEEN, SOUTH, NORTH, X0, ZS, ZN } from './data.js?v=ea2e6126';
 export const H = 2.8, BASE = 2, L = 48.8, TOP = 10;
 const run = list => { let x = X0; return list.map(([, w]) => [x, x += w]); };
 export const SX = run(SOUTH), NX = run(NORTH);

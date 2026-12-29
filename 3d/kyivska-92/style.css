@@ -29,4 +29,5 @@ body.framed header{display:none}body.framed #tools{top:12px;right:12px;max-width
 /* opened by its own link: a button to the map stands beside the title */
 header{display:flex;gap:18px;align-items:center}header .map{pointer-events:auto;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;background:var(--ink);color:var(--on);font-weight:600;font-size:15px;text-decoration:none;white-space:nowrap}header .map:hover{text-decoration:underline}
 #tools{max-width:calc(100% - 420px)}@media(max-width:1420px){body:not(.framed) #tools{max-width:none;left:16px;top:104px;justify-content:flex-start}}
-@media(max-width:760px){header{right:12px;left:12px;justify-content:space-between}body:not(.framed) #tools{top:86px;left:12px}}
+@media(max-width:760px){header{right:12px;left:12px;justify-content:space-between}header p{font-size:13px;line-height:1.15}body:not(.framed) #tools{top:86px;left:12px}}
+@media(max-width:380px){header p{display:none}h1{font-size:20px}}

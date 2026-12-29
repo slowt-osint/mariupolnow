@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zhukova 50 to 62a in 3D, Mariupol footage map</title>
+<meta name="description" content="An interactive 3D reconstruction of the courtyard between the damaged apartment blocks at Zhukova 50 and 52 in Mariupol, with 62a, 60 and 56 around it. Stand in the yard at eye level, look and walk around, open numbered damage points with their source photos, stand where each photo was taken, and see which sides were filmed and which are assumed.">
+<link rel="stylesheet" href="style.css?v=cc58fb9e">
+<script type="importmap">{"imports":{"three":"../lib/three.module.js"}}</script></head>
+<body><script>if(parent!==window)document.body.className="framed"</script>
+<main id="view"><div id="canvas" tabindex="0" role="application" aria-label="3D view from the yard. Drag to look around, use the arrow keys to walk and turn."></div><div id="pins"></div>
+<header><div><h1>Zhukova 50 to 62a</h1><p>The yard, reconstructed from footage</p></div><a class="map" href="../../#zhukova-50-52">Main map</a></header>
+<div id="tools"><div class="seg" id="places" role="group" aria-label="Stand at"></div><button id="cert" aria-pressed="false">Show certainty</button></div>
+<div id="key" hidden><span><i style="background:#4d94ae"></i>Filmed clearly</span><span><i style="background:#e0b04a"></i>Partly seen</span><span><i style="background:#c65a78"></i>Not filmed, assumed</span></div>
+<div id="pad" role="group" aria-label="Walk"><button data-k="f" aria-label="Walk forward">▲</button><button data-k="tl" aria-label="Turn left">◀</button><button data-k="b" aria-label="Walk back">▼</button><button data-k="tr" aria-label="Turn right">▶</button></div>
+<p id="hint">Drag to look around. Click the ground or use the arrows to walk.</p>
+<div id="stages" class="seg" role="group" aria-label="Moment"></div>
+<p id="wait">Building the yard…</p></main>
+<aside id="panel" aria-live="polite"></aside>
+<script type="module" src="app.js?v=cc58fb9e"></script>
+</body></html>

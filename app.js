@@ -169,12 +169,13 @@ const fit=(pts,z=17)=>{const b=new maplibregl.LngLatBounds();pts.forEach(p=>b.ex
 /* ---------- 3D models of buildings ---------- */
 // a small 3D button beside the house number, from the zoom where the numbers show; the model loads only when someone opens it
 const MODELS=['73','92','96'].map(n=>({st:'Kyivska',h:n,t:`Kyivska ${n} in 3D`,s:'Reconstructed from footage. Parts that were not filmed are assumed.',src:`3d/kyivska-${n}/index.html`}));
+MODELS.push({at:[37.69275,47.11882],t:'Zhukova 50 to 62a in 3D',s:'The yard, reconstructed from footage. Parts that were not filmed are assumed.',src:'3d/zhukova-50-52/index.html'});   // a yard between several buildings
 function model(m,from){document.querySelectorAll('video').forEach(v=>v.pause());spotPop?.remove();const f=h('iframe',{src:m.src,title:m.t}),d=h('dialog',{class:'model','aria-label':m.t},h('div',{class:'top'},h('div',{},h('b',{},m.t),h('small',{},m.s)),h('button',{type:'button',onclick:()=>d.close()},'Close')),f);
   f.addEventListener('load',()=>f.contentWindow?.addEventListener('keydown',e=>{if(e.key==='Escape')d.close()}));d.addEventListener('close',()=>{d.remove();from.focus()});document.body.append(d);d.showModal()}
-function modelButtons(){for(const m of MODELS){const b=bld.find(b=>b.h===m.h&&names[b.st]?.[2]?.startsWith(m.st));if(!b)continue;
-  const e=h('button',{type:'button',class:'m3d',title:m.t,'aria-label':`Open ${m.t}`,onclick(x){x.stopPropagation();model(m,e)}},'3D'),show=()=>e.hidden=map.getZoom()<16.3;new maplibregl.Marker({element:e,anchor:'left',offset:[13,0]}).setLngLat(mid(b.r)).addTo(map);show();map.on('zoom',show);
+function modelButtons(){for(const m of MODELS){const b=!m.at&&bld.find(b=>b.h===m.h&&names[b.st]?.[2]?.startsWith(m.st));if(!m.at&&!b)continue;
+  const at=m.at||mid(b.r),e=h('button',{type:'button',class:'m3d',title:m.t,'aria-label':`Open ${m.t}`,onclick(x){x.stopPropagation();model(m,e)}},'3D'),show=()=>e.hidden=map.getZoom()<16.3;new maplibregl.Marker({element:e,...m.at?{}:{anchor:'left',offset:[13,0]}}).setLngLat(at).addTo(map);show();map.on('zoom',show);
   // a 3D page opened by its own link leads back here, to its building
-  if(location.hash==='#'+m.src.split('/')[1])map.jumpTo({center:mid(b.r),zoom:17})}}
+  if(location.hash==='#'+m.src.split('/')[1])map.jumpTo({center:at,zoom:17})}}
 
 /* ---------- clicks on the map ---------- */
 const bldAt=pt=>{const f=map.queryRenderedFeatures(pt,{layers:['mark','bld']}),m=f.find(x=>x.layer.id==='mark'),b=f.find(x=>x.layer.id==='bld');return m?m.properties.id:b?bld[b.id].id:null};

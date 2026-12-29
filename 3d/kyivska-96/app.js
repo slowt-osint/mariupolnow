@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from '../lib/OrbitControls.js';
-import { STAGES, PHOTOS, SPOTS, TG } from './data.js?v=641a29e2';
-import { build, L, D, NX, SX, rand } from './model.js?v=641a29e2';
-import { sootMaterial, sootTexture } from './soot.js?v=641a29e2';
+import { STAGES, PHOTOS, SPOTS, TG } from './data.js?v=37dd6a09';
+import { build, L, D, NX, SX, rand } from './model.js?v=37dd6a09';
+import { sootMaterial, sootTexture } from './soot.js?v=37dd6a09';
 const northBays = NX.map(([a, b]) => [a + L / 2, b + L / 2]);
 const $ = s => document.querySelector(s), box = $('#canvas'), panel = $('#panel'), pins = $('#pins');
 const el = (t, p = {}, ...c) => { const e = document.createElement(t); for (const k in p) k in e ? e[k] = p[k] : e.setAttribute(k, p[k]); e.append(...c); return e; };
@@ -36,7 +36,7 @@ const blocks = [], flatMat = new THREE.MeshLambertMaterial({ color: '#777a78' })
 const AIM = [-44, -22, 0, 22, 44].flatMap(x => [2, 24].map(y => new THREE.Vector3(x, y, 0)));
 function clear() { for (const b of blocks) { b.geometry.boundingBox || b.geometry.computeBoundingBox(); const bb = b.geometry.boundingBox; b.visible = !bb.containsPoint(camera.position) && !AIM.some(a => { ray.origin.copy(camera.position); ray.direction.copy(a).sub(camera.position).normalize(); return ray.intersectBox(bb, hit) && hit.distanceTo(camera.position) < a.distanceTo(camera.position); }); } }
 const covered = at => { ray.origin.copy(camera.position); ray.direction.copy(at).sub(camera.position).normalize(); return ray.intersectBox(hull, hit) && hit.distanceTo(camera.position) < at.distanceTo(camera.position) - 1; };
-fetch('context.json?v=641a29e2').then(r => r.json()).then(list => { // neighbouring buildings as plain blocks
+fetch('context.json?v=37dd6a09').then(r => r.json()).then(list => { // neighbouring buildings as plain blocks
   const m = new THREE.MeshLambertMaterial({ color: '#a3a7a7', transparent: true, opacity: .5 });
   for (const [name, pts] of list) { const s = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z))), tall = ['92','94','57','86','73'].includes(name), g = new THREE.ExtrudeGeometry(s, { depth: tall ? 27 : 3, bevelEnabled: false }); g.rotateX(-Math.PI / 2); const b = new THREE.Mesh(g, m); scene.add(b); blocks.push(b); const flat = new THREE.Mesh(new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2), flatMat); flat.position.y = .05; scene.add(flat);
     if (['92','94'].includes(name)) { const c = pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length], [0, 0]); label('No. ' + name, [c[0], 30, c[1]]); } }
