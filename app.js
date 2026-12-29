@@ -168,7 +168,7 @@ const fit=(pts,z=17)=>{const b=new maplibregl.LngLatBounds();pts.forEach(p=>b.ex
 
 /* ---------- 3D models of buildings ---------- */
 // a small 3D button beside the house number, from the zoom where the numbers show; the model loads only when someone opens it
-const MODELS=[{st:'Kyivska',h:'96',t:'Kyivska 96 in 3D',s:'Reconstructed from footage. Parts that were not filmed are assumed.',src:'3d/kyivska-96/index.html'}];
+const MODELS=['73','92','96'].map(n=>({st:'Kyivska',h:n,t:`Kyivska ${n} in 3D`,s:'Reconstructed from footage. Parts that were not filmed are assumed.',src:`3d/kyivska-${n}/index.html`}));
 function model(m,from){document.querySelectorAll('video').forEach(v=>v.pause());spotPop?.remove();const f=h('iframe',{src:m.src,title:m.t}),d=h('dialog',{class:'model','aria-label':m.t},h('div',{class:'top'},h('div',{},h('b',{},m.t),h('small',{},m.s)),h('button',{type:'button',onclick:()=>d.close()},'Close')),f);
   f.addEventListener('load',()=>f.contentWindow?.addEventListener('keydown',e=>{if(e.key==='Escape')d.close()}));d.addEventListener('close',()=>{d.remove();from.focus()});document.body.append(d);d.showModal()}
 function modelButtons(){for(const m of MODELS){const b=bld.find(b=>b.h===m.h&&names[b.st]?.[2]?.startsWith(m.st));if(!b)continue;

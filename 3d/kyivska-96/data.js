@@ -23,7 +23,7 @@ export const STAGES = [
     ...april,
     FN:[5,4,4,0,0,0,3, ...nine(7), ...nine(7), 9,9,9,6,5,3,2], HN:[5,4,4,0,0,0,3, ...nine(7), ...nine(7), 9,9,9,6,5,3,2],
     soot:1, rubble:[[-33,-9,13,8,6],[37,-9,8,7,4.5]] },
-  { id:'april', name:'April to May', date:'footage posted 4 April to 8 May 2022',
+  { id:'april', name:'April to May', date:'footage posted 4 April to 13 May 2022',
     text:'The best documented state, filmed from all four sides. Two more pieces of the north half have collapsed since the 21 March video. The south half still stands over most of the length.',
     ...april, soot:1,
     rubble:[[-27,-6.5,13,9,10.5],[-26,-13,14,5,3],[17,-7,8,8,6.5],[37,-7,9,8,5.5],[25,-14,17,6,2.6],[-45,6,4,8,1.8],[-38,9.5,7,3,1.4]] },
@@ -40,7 +40,7 @@ export const SEEN = {
   before:{}, 
   fire:{ S:[[3,19,2],[0,2,1],[20,21,1]] },
   mar21:{ N:[[7,24,2],[5,6,1],[25,26,1]] },
-  april:{ S:[[0,19,2],[20,31,1]], N:[[0,27,2]], E:2, W:2, in:1 },
+  april:{ S:[[0,31,2]], N:[[0,27,2]], E:2, W:2, in:1 },
   july:{ S:[[5,31,1]], N:[[9,16,1]], E:1, in:0, roof:1 },
 };
 // Photos: camera and target in metres from the middle of the building (x east, y up, z south).
@@ -58,6 +58,11 @@ export const PHOTOS = {
   south:{ img:'8728-4.jpg', post:8728, date:'posted 1 May 2022', stage:'april', cam:[-37.6,1.7,46], to:[-42,13,6], fov:64, t:'West section, seen from the south' },
   east:{ img:'8728-6.jpg', post:8728, date:'posted 1 May 2022', stage:'april', cam:[59,1.7,-1], to:[44,11,0], fov:70, t:'East end wall, close by' },
   long:{ img:'9508.jpg', post:9508, date:'posted 7 May 2022', stage:'april', cam:[-48.4,1.7,33], to:[-14,12,6], fov:56, t:'Along the south side' },
+  s1:{ img:'10215-a.jpg', post:10215, date:'posted 13 May 2022, second video at 0:02', stage:'april', own:1, cam:[22,1.7,40], to:[34,12,6], fov:60, t:'South side, east end' },
+  s2:{ img:'10215-b.jpg', post:10215, date:'posted 13 May 2022, second video at 0:03', stage:'april', own:1, cam:[17,1.7,39.5], to:[24,12,6], fov:60, t:'South side, fourth section' },
+  s3:{ img:'10215-c.jpg', post:10215, date:'posted 13 May 2022, second video at 0:04', stage:'april', own:1, cam:[9,1.7,39], to:[2,12,6], fov:60, t:'South side, around the third entrance' },
+  s4:{ img:'10215-d.jpg', post:10215, date:'posted 13 May 2022, second video at 0:07', stage:'april', own:1, cam:[-3,1.7,38], to:[-9,12,6], fov:60, t:'South side, second section' },
+  s5:{ img:'10215-e.jpg', post:10215, date:'posted 13 May 2022, second video at 0:11', stage:'april', own:1, cam:[-23,1.7,36], to:[-34,12,6], fov:60, t:'South side, west end' },
   dusk:{ img:'9635.jpg', wide:1.33, post:9635, date:'posted 8 May 2022', stage:'april', own:1, cam:[57.4,1.7,-31.7], to:[25,10,-3], fov:50, t:'East part, seen from the road' },
 };
 // Damage points: position, stages in which they show, text, certainty, photos
@@ -72,7 +77,7 @@ export const SPOTS = [
     d:'The third stairwell and the balconies beside it stand up to floor 9, with holes near the top. By 9 April this part had collapsed.' },
   { id:'w', t:'Gap through the west section', at:[-25,12,-6], in:['april'], c:'Clear', p:['gapw','rem'],
     d:'The north half has collapsed over about 19 metres. The rubble reaches up to around floor 4. Behind it the rooms of the south half are open to the north on all nine floors.' },
-  { id:'r', t:'West remnant, 3 to 6 floors', at:[-39,17,5], in:['april'], c:'Clear', p:['south','sw','rem','nw'],
+  { id:'r', t:'West remnant, 3 to 6 floors', at:[-39,17,5], in:['april'], c:'Clear', p:['south','s5','sw','rem','nw'],
     d:'The first 14 metres are broken off between floors 3 and 6. The wall steps up from the corner towards the stairwell. One window column next to it stands to the roof with nothing behind the upper floors.' },
   { id:'n', t:'North side, still at full height', at:[1,20,-7], in:['april','july'], c:'Clear', p:['gapw','far','dusk'],
     d:'About 25 metres of the north side stand up to the roof, with shell holes around the stairwell. The satellite photo of 31 July shows the roof complete here, at the same length.' },
@@ -80,7 +85,7 @@ export const SPOTS = [
     d:'The third stairwell and the flats beside it have fallen down on the north side. A bare inner wall now closes off the part that still stands. This was complete in the 21 March video.' },
   { id:'e', t:'East end: a wall with nothing behind it', at:[43,20,4], in:['april','july'], c:'Clear', p:['dusk','ne','east'],
     d:'The south wall stands to floor 9, but behind floors 5 to 9 the rooms are gone and you can see the sky through the windows. The end wall itself is left up to floor 3 or 4.' },
-  { id:'b', t:'Burned flats on the south side', at:[-17,20,7], in:['april','july'], c:'Clear', p:['long','fire'],
+  { id:'b', t:'Burned flats on the south side', at:[-17,20,7], in:['april','july'], c:'Clear', p:['long','s4','s3','fire'],
     d:'The balconies between the first and second entrance are burned out from floor 2 to 9. Beside them, smoke tongues run up the wall from two windows on floor 3 and two on floor 6. A second burned strip lies by the third entrance. The marks start at the same windows as in the photo of the fire, so both show this side.' },
   { id:'bn', t:'Fire on floors 4 and 5, north side', at:[2,13,-7], in:['mar21','april'], c:'Clear', p:['dusk','ne','m2'],
     d:'The balconies and windows on floors 4 and 5 are burned out, with smoke running up over the grey cladding. A separate fire marked floors 8 and 9 near the corner.' },
@@ -88,8 +93,8 @@ export const SPOTS = [
     d:'With the north half gone you can see soot on the inner walls. Floors 5 and 6 near the east end and floors 8 and 9 in the middle are the blackest.' },
   { id:'bm', t:'Fire on floors 1, 2, 8 and 9', at:[24,8,-7], in:['mar21'], c:'Clear', p:['m1'],
     d:'The flats around floor 1 and 2 have burned, with a black band under the balconies above them. The windows and balconies on floors 8 and 9 are blackened as well.' },
-  { id:'x', t:'East half of the south side', at:[26,15,7], in:['april'], c:'Partly seen', p:['long'],
-    d:'Only filmed at a sharp angle and from a distance. The wall stands to the roof, and the smoke marks drawn here are approximate.' },
+  { id:'x', t:'East half of the south side', at:[26,15,7], in:['april'], c:'Clear', p:['s1','s2','long'],
+    d:'The wall stands up to the roof, apart from a notch in the top edge near the last stairwell. The flats burned in several places: floors 2 to 4 beside the fourth entrance, floors 3 to 5 and 7 next to it, and floors 4 to 7 at the east corner. The balconies on floor 9 are burned out as well.' },
   { id:'j', t:'West end cleared', at:[-39,3,0], in:['july'], c:'From above only', p:[],
     d:'The low remains of the west section are gone. A subscriber wrote on 1 May that clearing had started and that the surviving part would probably not be demolished.', post:8728 },
 ];

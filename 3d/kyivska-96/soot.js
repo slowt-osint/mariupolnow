@@ -1,12 +1,13 @@
 // Smoke and burn marks, read from the photos bay by bay: 'floor:strength in percent'. Painted onto one texture that the walls sample by position.
 import * as THREE from 'three';
 const parse = o => { const r = {}; for (const k in o) r[k] = Object.fromEntries(o[k].split(' ').map(p => { const [f, s] = p.split(':'); return [f, s / 100]; })); return r; };
-// South side, footage of 4 April to 7 May (posts 5055, 8728, 9508). Bays 22 and up only at a sharp angle.
+// South side, footage of 4 April to 7 May and 13 May (posts 5055, 8728, 9508, 10215).
 const S = parse({ 0:'2:95 3:95', 1:'2:55 3:40 4:50 5:55', 2:'4:45 5:25 6:60', 3:'4:97 5:97 6:97', 4:'5:70', 5:'5:75 8:70 9:55',
   6:'3:35 4:40 5:75 6:80 7:80 8:85 9:80 10:40', 7:'2:80 3:85 4:90 5:95 6:97 7:97 8:97 9:97 10:55', 8:'2:85 3:95 4:95 5:97 6:97 7:97 8:95 9:90 10:50', 9:'3:90 4:92 5:95 6:97 7:95 8:85 9:60 10:30',
   10:'3:95 4:97 5:97 6:95 7:60 8:25', 11:'3:97 4:97 5:97 6:95 7:55 8:20', 12:'5:15 6:97 7:45', 13:'5:10 6:97 7:45',
-  14:'6:92 7:92 8:75 9:55', 15:'5:75 6:97 7:95 8:80 9:70 10:55', 16:'3:75 4:92 5:97 6:95 7:60 8:70 9:95 10:75', 17:'3:80 4:95 5:97 6:92 7:60 8:75 9:92 10:70',
-  18:'3:97 4:97 5:88 6:50 7:35 8:60 9:60 10:40', 19:'3:88 4:85 5:65 6:30 8:35 9:30', 20:'4:20 9:25', 21:'4:20 9:25', 22:'4:30 9:60', 23:'4:35 9:60', 24:'3:50 4:50 9:45', 25:'3:50 4:50 9:35', 26:'4:45 7:55', 27:'4:40 7:55', 28:'7:30', 29:'7:25', 30:'5:40', 31:'5:30' });
+  14:'6:90 7:92 8:55 9:35 10:10', 15:'6:90 7:92 8:55 9:38 10:15', 16:'3:45 4:92 5:97 6:50 7:45 8:55 9:85 10:65', 17:'3:45 4:92 5:97 6:45 7:42 8:50 9:80 10:50',
+  18:'3:85 4:88 5:70 6:30 7:30 8:42 9:40 10:35', 19:'3:75 4:80 5:55 6:20 8:30 9:20 10:15', 20:'3:20 4:22', 21:'3:15 4:12', 22:'2:60 3:65 4:42 9:48', 23:'2:70 3:70 4:48 9:52', 24:'1:35 2:75 3:78 4:48 9:58 10:15', 25:'1:45 2:75 3:78 4:52 9:52 10:25',
+  26:'2:62 3:65 4:35 7:12', 27:'2:70 3:75 4:45 7:75 8:50', 28:'2:35 3:70 4:88 5:82 6:25 7:60 8:40', 29:'2:30 3:60 4:82 5:88 6:20 7:45 8:25', 30:'3:45 4:58 5:62 6:48 7:52 8:18', 31:'3:40 4:52 5:55 6:42 7:45 8:12' });
 // The photo of the fire (post 3201): above the lowest burned floor everything is black
 const F = (() => { const low = { 0:5,1:5,2:5,3:4,4:8,5:8,6:5,7:5,8:5,9:4,10:4,11:4,12:6,13:6,14:6,15:5,16:4,17:4,18:3,19:2,20:4,21:5 }, r = {}; for (const b in low) { r[b] = {}; for (let f = low[b]; f <= 10; f++) r[b][f] = f === 10 ? .8 : .97; }
   Object.assign(r[4], { 5:.35 }); Object.assign(r[5], { 5:.5 }); Object.assign(r[7], { 2:.8, 3:.9, 4:.8 }); Object.assign(r[8], { 2:.9, 3:.9, 4:.85 }); Object.assign(r[9], { 2:.5 }); return r; })();
@@ -50,9 +51,9 @@ export function sootTexture(st, southBays, northBays, rand) {
       const d = Math.abs(x - mx - warp * .25);
       if (wide) { // balcony, loggia or open room: the recess is black, the parapet only stained
         const gl = sideL > .3 ? .02 : .45, gr = sideR > .3 ? .02 : .45, inX = ease(-gl, gl * .4 + .02, x - a) * ease(-gr, gr * .4 + .02, e - x);
-        if (r >= 0 && r < H) { const parapet = r < 1.06 && type === 'B'; const v = type === 'room' ? s * ease(.18, .62, s * .62 + (n - .5) * .9 + (fine - .5) * .5 + r * .06) : parapet ? s * clamp(.2 + s * .35 + (n - .5) * 1.5 + (sideL + sideR) * .1) : s * (.9 + fine * .15); over(idx, v * inX); }
+        if (r >= 0 && r < H) { const parapet = r < 1.06 && type === 'B'; const v = type === 'room' ? s * ease(.18, .62, s * .62 + (n - .5) * .9 + (fine - .5) * .5 + r * .06) : parapet ? s * clamp(-.02 + s * .2 + (n - .5) * 1.5 + (fine - .5) * .5) : s * (.9 + fine * .15); over(idx, v * inX); }
         else if (r >= H) { const t = (r - H) / (reach * .8); over(idx, s * (up > .4 ? .55 : .8) * clamp(1 - t) * ease(.25, .7, n * .8 + .35 - t * .35) * ease(w / 2 + .5, w / 2 - .45, d + t * .5)); }
-        over(idx, s * .3 * ease(w / 2 + 1.7, w / 2 - .2, d) * ease(-.6, .8, r) * ease(H + reach, H * .6, r) * (.4 + n));
+        over(idx, s * .22 * ease(w / 2 + 1.7, w / 2 - .2, d) * ease(-.6, .8, r) * ease(H + reach, H * .6, r) * (.4 + n));
       } else {
         const half = w * .25; // the opening itself
         if (r > .8 && r < 2.35) over(idx, s * ease(half + .16, half - .02, d));

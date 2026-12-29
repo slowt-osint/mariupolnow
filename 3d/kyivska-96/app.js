@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { OrbitControls } from './lib/OrbitControls.js';
+import { OrbitControls } from '../lib/OrbitControls.js';
 import { STAGES, PHOTOS, SPOTS, TG } from './data.js';
 import { build, L, D, NX, SX, rand } from './model.js';
 import { sootMaterial, sootTexture } from './soot.js';
@@ -21,7 +21,7 @@ const strip = (w, d, x, z, c) => { const m = new THREE.Mesh(new THREE.PlaneGeome
 strip(118, 6, -2, -17, '#9a9a96'); strip(9, 230, 60, 10, '#9a9a96');
 const mat = sootMaterial(), burn = mat.userData.u, body = new THREE.Mesh(new THREE.BufferGeometry(), mat); body.castShadow = body.receiveShadow = true; scene.add(body);
 
-const controls = new OrbitControls(camera, box); controls.target.set(0, 11, 0); controls.maxPolarAngle = 1.56; controls.minDistance = 8; controls.maxDistance = 230; controls.enableDamping = !calm; controls.addEventListener('change', () => dirty = true);
+const controls = new OrbitControls(camera, box); controls.target.set(0, 11, 0); controls.maxPolarAngle = 2.1; controls.minDistance = 8; controls.maxDistance = 230; controls.enableDamping = !calm; controls.addEventListener('change', () => dirty = true);
 const VIEW = { n:[-14,26,-108], s:[-8,24,108], e:[104,28,-34], w:[-104,26,-30], t:[0,140,14], start:[-62,34,-84] };
 const dist = () => Math.max(1, 1.45 / Math.max(.45, camera.aspect));
 function goto(pos, to, fov = 38, scale = true) {
@@ -87,7 +87,7 @@ function size() { const w = box.clientWidth, h = box.clientHeight; if (!w || !h)
 function draw() { camera.updateMatrixWorld(); clear(); place(); if (body.userData.g !== body.geometry) { renderer.shadowMap.needsUpdate = true; body.userData.g = body.geometry; } renderer.render(scene, camera); }
 function tick(now) {
   if (fly) { const k = Math.min(1, (now - fly.t0) / 900), s = k * k * (3 - 2 * k); camera.position.lerpVectors(fly.a, fly.b, s); controls.target.lerpVectors(fly.c, fly.d, s); camera.fov = fly.f0 + (fly.f1 - fly.f0) * s; camera.updateProjectionMatrix(); dirty = true; if (k === 1) fly = null; }
-  controls.update(); if (dirty) { dirty = false; draw(); }
+  controls.update(); if (camera.position.y < 1.6) { camera.position.y = 1.6; camera.lookAt(controls.target); } if (dirty) { dirty = false; draw(); }
   if (!window.__still) requestAnimationFrame(tick);
 }
 home();

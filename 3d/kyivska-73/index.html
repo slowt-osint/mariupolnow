@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kyivska 73 in 3D, Mariupol footage map</title>
+<meta name="description" content="An interactive 3D reconstruction of the damaged apartment block at Kyivska Street 73 in Mariupol. Turn the model around, step through three moments in 2022, open numbered damage points with their source photos, view the model from where each photo was taken, and see which parts were filmed and which are assumed.">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"../lib/three.module.js"}}</script></head>
+<body><script>if(parent!==window)document.body.className="framed"</script>
+<main id="view"><div id="canvas" tabindex="0" role="img" aria-label="3D model of the apartment block. Drag to turn, scroll to zoom."></div><div id="pins"></div>
+<header><h1>Kyivska 73 in 3D</h1><p>Reconstructed from footage</p></header>
+<div id="tools"><div class="seg" id="sides" role="group" aria-label="Look from"><button data-v="n">North</button><button data-v="e">East</button><button data-v="s">South</button><button data-v="w">West</button><button data-v="t">Above</button></div>
+<button id="cert" aria-pressed="false">Show certainty</button></div>
+<div id="key" hidden><span><i style="background:#4d94ae"></i>Filmed clearly</span><span><i style="background:#e0b04a"></i>Partly seen</span><span><i style="background:#c65a78"></i>Not filmed, assumed</span></div>
+<div id="stages" class="seg" role="group" aria-label="Moment"></div>
+<p id="wait">Building the model…</p></main>
+<aside id="panel" aria-live="polite"></aside>
+<script type="module" src="app.js"></script>
+</body></html>

@@ -6,7 +6,7 @@ const W = 89 / 32, x0 = -L / 2, zN = -D / 2, zS = D / 2;
 const NW = [3.3, 2.9, 2.9, 4.05, 2.9, 2.9, 3.3];
 export const NX = [], SX = Array.from({ length: 32 }, (_, i) => [i * W, (i + 1) * W]); { let x = x0; for (let s = 0; s < 4; s++) for (const w of NW) { NX.push([x, x + w]); x += w; } }
 const C = h => new THREE.Color(h);
-const col = { cream:C('#d8cdb0'), white:C('#d2d0c8'), salmon:C('#cf9f83'), pink:C('#b5746a'), grey:C('#666a70'), blue:C('#46567c'), concrete:C('#a8a59d'), slab:C('#8f8c85'),
+const col = { cream:C('#d8cdb0'), white:C('#d2d0c8'), salmon:C('#cf9f83'), pink:C('#b5746a'), grey:C('#666a70'), blue:C('#46567c'), slate:C('#85868a'), concrete:C('#a8a59d'), slab:C('#8f8c85'),
   rooms:['#c9cfc4','#c6c2b4','#a98563','#b3bfb2','#cfcabd','#bdb5a2','#c4c8bf','#aaa596'].map(C), dark:C('#3a3835'), soot:C('#131211'), glass:C('#6f8794'), frame:C('#e6e4dd'), roof:C('#5c5d60'), fire:C('#ff7a1c') };
 export const CERT = [C('#c65a78'), C('#e0b04a'), C('#4d94ae')];
 export const rand = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -44,8 +44,8 @@ export function build(st) {
     const dir = side === 'S' ? 1 : -1, z = side === 'S' ? zS : zN, k = cert(side, i), soot = (side === 'S' ? SOOT_S : SOOT_N);
     const s = st.soot ? lookup(soot, i, f) : 0, sUp = st.soot ? Math.max(s, lookup(soot, i, f + 1) * .7) : 0, r = R(), r2 = R();
     const grey = side === 'N' && i >= GREY_N[0] && i <= GREY_N[1] && f >= GREY_N[2] && f <= GREY_N[3];
-    const blue = side === 'S' && i > 19 && i < 24 && f === 8 && lost;
-    const c = (blue ? col.blue : grey ? col.grey : f === 1 && side === 'S' && i < 16 ? col.salmon : f < 5 ? col.cream : col.white).clone().multiplyScalar(.95 + r * .08);
+    const blue = side === 'S' && i > 19 && i < 23 && f === 9, slate = side === 'S' && ((i > 25 && i < 28 && f > 2 && f < 6) || (i > 19 && i < 22 && f === 4));
+    const c = (blue ? col.blue : grey ? col.grey : slate ? col.slate : f === 1 && side === 'S' && i < 16 ? col.salmon : f < 5 ? col.cream : col.white).clone().multiplyScalar(.95 + r * .08);
     const y0 = y(f), y1 = y0 + H, t = .3, g = .03, za = dir > 0 ? z - t : z, zb = dir > 0 ? z : z + t, w = b - a;
     const wall = (x1, x2, ya, yb, so = [s * .9, s]) => M.box(x1, x2, ya, yb, za, zb, c, k, so[0], so[1]);
     const top = f === (side === 'S' ? st.FS : st.FN)[i] && f < 9, chip = top && broken ? .25 + r * .9 : 0;
@@ -102,7 +102,7 @@ export function build(st) {
       }
     }
     if (broken && hR > 0 && hR < 9) for (let q = 0; q < 9; q++) { const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler((R() - .5) * 1.1, R() * 6, (R() - .5) * 1.1)).setPosition(a + R() * (b - a), y(hR + 1) + R() * .5, za + .4 + R() * (zb - za - .8)), l = .3 + R() * .9; M.box(-l, l, -.1, .12, -l * .6, l * .6, col.concrete.clone().multiplyScalar(.55 + R() * .45), kin, .1, .1, m); }
-    if (hF === 9) { const S1 = S ? SOOT_S : SOOT_N, so = st.soot ? lookup(S1, i, 9) * .7 : 0, z = S ? zS : zN; M.box(a, b, y(10), y(10) + 1.7, S ? z - .3 : z, S ? z : z + .3, col.concrete, cert(side, i), so); if (S ? side : 1) M.box(a, b, y(10) + 1.7, y(10) + 1.82, S ? z - .5 : z - .15, S ? z + .15 : z + .5, col.roof, cert(side, i)); }
+    if (hF === 9 && !(broken && S && i === 29)) { const S1 = S ? SOOT_S : SOOT_N, so = st.soot ? lookup(S1, i, 9) * .7 : 0, z = S ? zS : zN; M.box(a, b, y(10), y(10) + 1.7, S ? z - .3 : z, S ? z : z + .3, col.concrete, cert(side, i), so); if (S ? side : 1) M.box(a, b, y(10) + 1.7, y(10) + 1.82, S ? z - .5 : z - .15, S ? z + .15 : z + .5, col.roof, cert(side, i)); }
     if (hR === 9) M.box(a, b, y(10) + 1.55, y(10) + 1.75, za, zb, col.roof, seen.roof || kin, broken && other < 9 ? .3 : 0);
   };
   for (let i = 0; i < 32; i++) half('S', i, x0 + i * W, x0 + (i + 1) * W, st.HS[i], st.FS[i], Stype(i));
