@@ -183,7 +183,7 @@ function click(e){const at=[e.lngLat.lng,e.lngLat.lat];
   if(mode==='bld'){bSel=bldAt(e.point);draw();blds();return}
   const f=map.queryRenderedFeatures([[e.point.x-6,e.point.y-6],[e.point.x+6,e.point.y+6]],{layers:['all','lines']})[0];if(f)return open(posts.find(p=>p.id===f.properties.id));
   if(marks.has(bldAt(e.point)))return spot(at);
-  const s=snap(at,true);if(s&&s.d<18){const n=names[edges[s.i].n],dl=h('dl');[['Ukrainian',n[0]],['Russian',n[1]],['English',n[2]],['Older name',n[3]],['Also',n[4].join(', ')]].forEach(([a,b])=>b&&dl.append(h('dt',{},a),h('dd',{},b)));pop(at,'320px').setDOMContent(dl);light(edges[s.i].n)}else light(-1)}
+  const s=snap(at,true);if(s&&s.d<18){const n=names[edges[s.i].n],dl=h('dl');[['Ukrainian',n[0]],['Russian',n[1]],['English',n[2]],['Older name',n[3]],['Also',n[4].join(', ')]].forEach(([a,b])=>b&&dl.append(h('dt',{},a),h('dd',{},b)));pop(at,'320px').setDOMContent(dl);light(edges[s.i].n)}else unlight()}
 let spotPop=null;
 const pop=(at,maxWidth='300px')=>{spotPop?.remove();return spotPop=new maplibregl.Popup({maxWidth}).setLngLat(at).addTo(map)};
 /* right-click or long press: open the exact point elsewhere */
@@ -200,11 +200,20 @@ const inBox=(p,b)=>{const x=(p[0]-37)*1e5,y=(p[1]-47)*1e5;return x>=b[0]-50&&x<=
 /* ---------- list ---------- */
 const press=(box,v)=>box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
 const badge=p=>h('span',{class:'cert '+certOf(p)+(p.ok?' done':'')},CERT[certOf(p)]);
-const count=ps=>{const n=new Set(ps.map(p=>p.post||p.id)).size;return`${n} posts`+(ps.length>n?`, ${ps.length} locations`:'')};
-function list(){const ps=posts.filter(shown),both=posts.some(p=>!p.ok),seg=both&&h('div',{class:'seg wide'},...[['all','All'],['ok','Confirmed']].map(([v,t])=>{const b=h('button',{onclick(){filter=v;list();draw()}},t);b.dataset.v=v;return b}));if(seg)press(seg,filter);
-  $('posts').replaceChildren(h('p',{class:'count'},count(ps)),h('p',{class:'count'},'Some locations come from the Eyes on Russia project of the Centre for Information Resilience (CIR).'),seg||'',h('ul',{class:'list'},...ps.map(p=>h('li',{},h('button',{'data-id':p.id,'aria-current':p===sel,onclick:()=>open(p)},h('img',{alt:'',loading:'lazy',src:p.media[0].t}),h('span',{},h('p',{},p.text.replace(/\n+/g,' ')),h('small',{},sign(kindOf(p)),p.date+(p.loc?` · Location ${p.loc[0]} of ${p.loc[1]}`:'')),both?h('br'):'',both?badge(p):''))))))}
+const count=ps=>{const n=new Set(ps.map(p=>p.post||p.id)).size;return`${n} post${n===1?'':'s'}`+(ps.length>n?`, ${ps.length} locations`:'')};
+// the list opens only after a search: near={t:name, i,b: street and its box, at: or one place}. Distances run to the street line; a filmed route counts from its closest point
+const NEAR=100;let near=null;
+const toLine=(q,a,b)=>{const dx=(b[0]-a[0])*KX,dy=(b[1]-a[1])*KY,L=dx*dx+dy*dy,u=L?Math.max(0,Math.min(1,((q[0]-a[0])*KX*dx+(q[1]-a[1])*KY*dy)/L)):0;return dist(q,[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u])};
+function nearby(x){const seg=[];if(x.i==null)seg.push([x.at,x.at]);else for(const e of edges)if(e.n===x.i)for(let k=1;k<e.p.length;k++)if(inBox(e.p[k-1],x.b)||inBox(e.p[k],x.b))seg.push([e.p[k-1],e.p[k]]);
+  const path=p=>[p.at,...p.legs.flatMap(l=>l.flatMap((q,k)=>{if(!k)return[q];const o=l[k-1],n=Math.ceil(dist(o,q)/20)||1;return Array.from({length:n},(_,j)=>[o[0]+(q[0]-o[0])*(j+1)/n,o[1]+(q[1]-o[1])*(j+1)/n])}))];
+  return posts.filter(p=>path(p).some(q=>seg.some(s=>toLine(q,...s)<=NEAR)))}
+function search(x){near={...x,ps:nearby(x)};if(sel&&innerWidth<821)shut();list();unlight()}
+function endSearch(){near=null;$('q').value='';list();light(-1)}
+const unlight=()=>near?.i!=null?light(near.i,near.b):light(-1);
+function list(){$('side').hidden=!near&&!BUILDINGS;map?.resize();if(!near)return void $('posts').replaceChildren();const ps=near.ps;
+  $('posts').replaceChildren(h('div',{class:'near'},h('h2',{},near.t),h('button',{class:'shut','aria-label':'Close this list',title:'Close',onclick:endSearch},'✕')),h('p',{class:'count',role:'status'},ps.length?`${count(ps)} within ${NEAR} m`:`No footage within ${NEAR} m.`),h('ul',{class:'list'},...ps.map(p=>h('li',{},h('button',{'data-id':p.id,'aria-current':p===sel,onclick:()=>open(p)},h('img',{alt:'',loading:'lazy',src:p.media[0].t}),h('span',{},h('p',{},p.text.replace(/\n+/g,' ')),h('small',{},sign(kindOf(p)),p.date+(p.loc?` · Location ${p.loc[0]} of ${p.loc[1]}`:''))))))));$('side').scrollTop=0}
 function current(){document.querySelectorAll('#posts [data-id]').forEach(b=>b.setAttribute('aria-current',String(sel?.id)===b.dataset.id))}
-function open(p){if(!p)return;spotPop?.remove();sel=p;now=0;if(!shown(p)){filter='all';list()}current();$('posts').querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'});panel();draw();light(-1);if(innerWidth<821)scrollTo({top:document.querySelector('main').offsetTop});follow=true;
+function open(p){if(!p)return;spotPop?.remove();sel=p;now=0;if(!shown(p))filter='all';current();$('posts').querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'});panel();draw();unlight();if(innerWidth<821)scrollTo({top:document.querySelector('main').offsetTop});follow=true;
   // show the whole route, but never zoom out from where the visitor is
   const pts=p.kind==='route'&&p.legs.length?p.legs.flat():[p.at],b=pts.reduce((b,q)=>b.extend(q),new maplibregl.LngLatBounds()),z=map.getZoom(),c=map.cameraForBounds(b,{padding:70,maxZoom:16.8});
   if(c&&c.zoom>z)fit(pts,16.8);else map.easeTo({center:posAt(p,0).p,duration:matchMedia('(prefers-reduced-motion:reduce)').matches?0:700})}
@@ -245,12 +254,12 @@ function blds(){if(mode!=='bld')return;const i=bld[bIx.get(bSel)],l=marks.get(bS
 /* ---------- search ---------- */
 const norm=s=>s.toLowerCase().replace(/[ёэє]/g,'е').replace(/[іїы]/g,'и').replace(/ґ/g,'г').replace(/['’ʼьъ]/g,'').replace(/№\s*/g,'').replace(/\s+/g,' ').trim();
 let index=[];
-$('q').oninput=()=>{const w=norm($('q').value).split(' ').filter(Boolean),box=$('hits');if(!w.length||!ready){box.hidden=true;return}
+$('q').oninput=()=>{const w=norm($('q').value).split(' ').filter(Boolean),box=$('hits');if(!w.length||!ready){box.hidden=true;if(near&&!w.length)endSearch();return}
   const num=w.length>1&&/^\d/.test(w[w.length-1])?w[w.length-1]:null,ws=w.slice(0,-1),st=num&&new Set(index.filter(x=>x.i!=null&&ws.every(t=>x.k.includes(t))).map(x=>x.i));
   if(num){const hs=bld.filter(b=>b.h&&(typeof b.st==='string'?ws.every(t=>norm(b.st).includes(t)):st.has(b.st))&&norm(b.h).startsWith(num)).sort((a,b)=>(norm(a.h)!==num)-(norm(b.h)!==num)||a.h.length-b.h.length||a.h.localeCompare(b.h)).slice(0,14);
-    if(hs.length){box.replaceChildren(...hs.map(b=>{const n=names[b.st]||[b.st];return h('li',{},h('button',{onclick(){box.hidden=true;light(-1);const at=mid(b.r);fit([at],18);new maplibregl.Popup().setLngLat(at).setText(addr(b)).addTo(map)}},`${n[0]||n[1]}, ${b.h}`,h('small',{},[n[0]&&n[1],n[2],n[3]&&'older: '+n[3]].filter(Boolean).join(' · '))))}));box.hidden=false;return}}
+    if(hs.length){box.replaceChildren(...hs.map(b=>{const n=names[b.st]||[b.st];return h('li',{},h('button',{onclick(){box.hidden=true;const at=mid(b.r);search({t:addr(b),at});fit([at],18);new maplibregl.Popup().setLngLat(at).setText(addr(b)).addTo(map)}},`${n[0]||n[1]}, ${b.h}`,h('small',{},[n[0]&&n[1],n[2],n[3]&&'older: '+n[3]].filter(Boolean).join(' · '))))}));box.hidden=false;return}}
   const r=index.filter(x=>w.every(t=>x.k.includes(t))).map(x=>[x,w.some(t=>x.k.startsWith(t)||x.k.includes('|'+t))?0:1]).sort((a,b)=>a[1]-b[1]||a[0].s-b[0].s).slice(0,14);
-  box.replaceChildren(...r.length?r.map(([x])=>h('li',{},h('button',{onclick(){box.hidden=true;if(x.b){fit([[37+x.b[0]/1e5,47+x.b[1]/1e5],[37+x.b[2]/1e5,47+x.b[3]/1e5]]);light(x.i,x.b)}else{light(-1);fit([x.at],16.8);new maplibregl.Popup().setLngLat(x.at).setText(x.t).addTo(map)}}},x.t,h('small',{},x.d)))):[h('li',{class:'dim',style:'padding:8px'},'No street or landmark with that name.')]);box.hidden=false};
+  box.replaceChildren(...r.length?r.map(([x])=>h('li',{},h('button',{onclick(){box.hidden=true;search(x);if(x.b)fit([[37+x.b[0]/1e5,47+x.b[1]/1e5],[37+x.b[2]/1e5,47+x.b[3]/1e5]]);else{fit([x.at],16.8);new maplibregl.Popup().setLngLat(x.at).setText(x.t).addTo(map)}}},x.t,h('small',{},x.d)))):[h('li',{class:'dim',style:'padding:8px'},'No street or landmark with that name.')]);box.hidden=false};
 $('q').onkeydown=e=>{if(e.key==='Enter')$('hits').querySelector('button')?.click();if(e.key==='Escape')$('hits').hidden=true};document.addEventListener('click',e=>{if(!e.target.closest('.find'))$('hits').hidden=true});
 
 
@@ -259,7 +268,7 @@ function setLang(v){lang=v;store.set('lang',v);press($('lang'),v);if(ready)map.s
 $('lang').onclick=e=>e.target.dataset.v&&setLang(e.target.dataset.v);
 function setMode(m){mode=m;spotPop?.remove();press($('mode'),m);$('posts').hidden=m!=='posts';$('blds').hidden=m!=='bld';if(m==='bld'&&ready&&map.getZoom()<13)map.easeTo({zoom:13.5});blds();panel();draw();key()}
 $('mode').onclick=e=>e.target.dataset.v&&setMode(e.target.dataset.v);
-function key(){$('key').replaceChildren(...mode==='posts'?[...Object.keys(TYPE).filter(t=>posts.some(p=>kindOf(p)===t)).map(t=>h('div',{},sign(t),TYPE[t])),h('div',{},sign('look'),'Camera direction, where known'),...(posts.every(p=>p.ok)?[]:['ok','high','medium','low'].filter(c=>posts.some(p=>certOf(p)===c)).map(c=>h('div',{},h('span',{class:'cert '+c+(c==='ok'?' done':'')},CERT[c]))))]:Object.entries(STAT).filter(([k])=>[...marks.values()].some(l=>l.some(m=>m.s===k))).map(([k,t])=>h('div',{},h('i',{class:'sw '+k}),t)))}
+function key(){$('key').replaceChildren(...mode==='posts'?[...Object.keys(TYPE).filter(t=>posts.some(p=>kindOf(p)===t)).map(t=>h('div',{},sign(t),TYPE[t])),h('div',{},sign('look'),'Camera direction, where known'),h('small',{},'Some locations come from the Eyes on Russia project of the Centre for Information Resilience (CIR).'),...(posts.every(p=>p.ok)?[]:['ok','high','medium','low'].filter(c=>posts.some(p=>certOf(p)===c)).map(c=>h('div',{},h('span',{class:'cert '+c+(c==='ok'?' done':'')},CERT[c]))))]:Object.entries(STAT).filter(([k])=>[...marks.values()].some(l=>l.some(m=>m.s===k))).map(([k,t])=>h('div',{},h('i',{class:'sw '+k}),t)))}
 
 /* ---------- start ---------- */
 async function start(){press($('lang'),lang);press($('mode'),mode);
@@ -280,4 +289,5 @@ async function start(){press($('lang'),lang);press($('mode'),mode);
   map.on('click',click);map.on('contextmenu',e=>{e.preventDefault();spot([e.lngLat.lng,e.lngLat.lat])});for(const l of['all','lines','mark'])map.on('mousemove',l,()=>map.getCanvas().style.cursor='pointer'),map.on('mouseleave',l,()=>map.getCanvas().style.cursor='');
   matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{map.setStyle(style(),{diff:false});if(base!=='map')map.once('styledata',satStyle);map.once('idle',draw)})}
 start();
+window.openPost=id=>open(posts.find(p=>String(p.id)===String(id)));   // for the tests
 }
