@@ -23,7 +23,7 @@ small,.dim{color:var(--dim);font-size:13px}
 #lang{flex:none}#lang button{flex:none}
 main{flex:1;display:flex;min-height:0}
 aside{overflow:auto;background:var(--bg)}#side{width:310px;flex:none;border-inline-end:1px solid var(--line);padding:12px}#panel{width:min(570px,46vw);flex:none;border-inline-start:1px solid var(--line);padding:14px}
-#mapbox{flex:1;position:relative}#map{position:absolute;inset:0;background:light-dark(#edf0ee,#152832)}
+#mapbox{flex:1;position:relative}#map{position:absolute;inset:0;isolation:isolate;background:light-dark(#edf0ee,#152832)}
 .maplibregl-map{font:inherit}.maplibregl-ctrl button{min-height:0;padding:0;border-radius:0}
 .list button{display:grid;grid-template-columns:62px 1fr;gap:10px;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 12px;text-align:start}
 .list button:hover{background:var(--sink)}.list button[aria-current=true]{background:var(--sink);box-shadow:inset 4px 0 var(--sea)}
@@ -65,7 +65,7 @@ h1 small{font-weight:500;margin-inline-start:6px}@media(max-width:820px){h1 smal
 .layers{position:relative}.layers>button{display:grid!important;place-items:center;color:#10303f}.bases{position:absolute;top:0;right:calc(100% + 8px);width:190px;padding:4px;background:var(--bg);border-radius:8px;box-shadow:0 2px 14px #0004}.maplibregl-ctrl-group .bases button{display:block;width:100%;height:auto;min-height:40px;padding:7px 10px;border:0;border-radius:6px;background:none;text-align:start;color:var(--ink);font:14px/1.35 "Golos Text",sans-serif}.maplibregl-ctrl-group .bases button:hover{background:var(--sink)}.maplibregl-ctrl-group .bases button[aria-pressed=true]{background:var(--sea);color:var(--on)}.bases small{display:block;color:inherit}
 #sat{font-size:13px;line-height:1.25}#sat b,#sat small{display:block}#sat small{font-size:11px;line-height:1.2}header #sat{flex:1 1 200px;margin-block:-6px}
 #mapbox #sat{position:absolute;top:10px;left:10px;max-width:calc(100% - 70px);background:var(--bg);border-radius:8px;padding:6px 11px;box-shadow:0 1px 8px #0003;pointer-events:none}@media(max-width:820px){#mapbox #sat{top:auto;bottom:62px;max-width:calc(100% - 110px)}}
-.m3d{min-height:0;padding:3px 6px;border:2px solid #fff;border-radius:6px;background:#10303f;color:#fff;font:700 12px/1 "Golos Text",sans-serif;box-shadow:0 1px 5px #0006;z-index:1}.m3d::after{content:"";position:absolute;inset:-10px -8px}.m3d:hover{background:#0f71a3;border-color:#fff}
+.m3d{min-height:0;padding:3px 6px;border:2px solid #fff;border-radius:6px;background:#10303f;color:#fff;font:700 12px/1 "Golos Text",sans-serif;box-shadow:0 1px 5px #0006;z-index:1;white-space:nowrap}.maplibregl-popup{z-index:2}.m3d::after{content:"";position:absolute;inset:-10px -8px}.m3d:hover{background:#0f71a3;border-color:#fff}
 dialog.model{width:min(1500px,calc(100vw - 48px));height:calc(100dvh - 48px);max-width:none;max-height:none;margin:auto;padding:0;border:0;border-radius:12px;overflow:hidden;background:var(--bg);color:var(--ink)}dialog.model[open]{display:flex;flex-direction:column}dialog.model::backdrop{background:#0a171fb3}
 .model .top{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:9px 14px;border-bottom:1px solid var(--line)}.model .top b,.model .top small{display:block}.model .top b{font-size:17px}.model .top button{flex:none}.model iframe{flex:1;width:100%;border:0;display:block}
 @media(max-width:820px){dialog.model{width:100vw;height:100dvh;border-radius:0}}

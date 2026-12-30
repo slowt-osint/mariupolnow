@@ -164,18 +164,23 @@ function tick(){if(!sel||!ready||mode!=='posts')return;const q=posAt(sel,now);no
 let follow=true,hands=0;   // hands: until when the visitor is busy with the map
 function track(playing){if(!nowPin||!follow||!ready||map.isMoving()||performance.now()<hands)return;const p=posAt(sel,now).p;if(!playing)return void map.easeTo({center:p,duration:250});
   const c=map.getCenter(),a=map.project(c),b=map.project(p);if(Math.hypot(a.x-b.x,a.y-b.y)>.3)map.jumpTo({center:[c.lng+(p[0]-c.lng)*.12,c.lat+(p[1]-c.lat)*.12]})}
-const fit=(pts,z=17)=>{const b=new maplibregl.LngLatBounds();pts.forEach(p=>b.extend(p));map.fitBounds(b,{padding:70,maxZoom:z,duration:matchMedia('(prefers-reduced-motion:reduce)').matches?0:700})};
+const fit=(pts,z=17,padding=70)=>{const b=new maplibregl.LngLatBounds();pts.forEach(p=>b.extend(p));map.fitBounds(b,{padding,maxZoom:z,duration:matchMedia('(prefers-reduced-motion:reduce)').matches?0:700})};
 
 /* ---------- 3D models of buildings ---------- */
-// a small 3D button beside the house number, from the zoom where the numbers show; the model loads only when someone opens it
+// a small 3D button on the building, beside the house number once that shows; the model loads only when someone opens it
 const MODELS=['73','92','96'].map(n=>({st:'Kyivska',h:n,t:`Kyivska ${n} in 3D`,s:'Reconstructed from footage. Parts that were not filmed are assumed.',src:`3d/kyivska-${n}/index.html`}));
 MODELS.push({at:[37.69275,47.11882],t:'Zhukova 50 to 62a in 3D',s:'The yard, reconstructed from footage. Parts that were not filmed are assumed.',src:'3d/zhukova-50-52/index.html'});   // a yard between several buildings
 function model(m,from){document.querySelectorAll('video').forEach(v=>v.pause());spotPop?.remove();const f=h('iframe',{src:m.src,title:m.t}),d=h('dialog',{class:'model','aria-label':m.t},h('div',{class:'top'},h('div',{},h('b',{},m.t),h('small',{},m.s)),h('button',{type:'button',onclick:()=>d.close()},'Close')),f);
   f.addEventListener('load',()=>f.contentWindow?.addEventListener('keydown',e=>{if(e.key==='Escape')d.close()}));d.addEventListener('close',()=>{d.remove();from.focus()});document.body.append(d);d.showModal()}
-function modelButtons(){for(const m of MODELS){const b=!m.at&&bld.find(b=>b.h===m.h&&names[b.st]?.[2]?.startsWith(m.st));if(!m.at&&!b)continue;
-  const at=m.at||mid(b.r),e=h('button',{type:'button',class:'m3d',title:m.t,'aria-label':`Open ${m.t}`,onclick(x){x.stopPropagation();model(m,e)}},'3D'),show=()=>e.hidden=map.getZoom()<16.3;new maplibregl.Marker({element:e,...m.at?{}:{anchor:'left',offset:[13,0]}}).setLngLat(at).addTo(map);show();map.on('zoom',show);
+function modelButtons(){const L=[];for(const m of MODELS){const b=!m.at&&bld.find(b=>b.h===m.h&&names[b.st]?.[2]?.startsWith(m.st));if(!m.at&&!b)continue;
+  const x={m,at:m.at||mid(b.r),all:[]};x.e=h('button',{type:'button',class:'m3d',onclick(v){v.stopPropagation();x.all.length>1?fit(x.all.map(y=>y.at),17,innerWidth<821?{top:150,bottom:70,left:50,right:60}:70):model(m,x.e)}},'3D');x.k=new maplibregl.Marker({element:x.e,anchor:'left'}).setLngLat(x.at).addTo(map);L.push(x);
   // a 3D page opened by its own link leads back here, to its building
-  if(location.hash==='#'+m.src.split('/')[1])map.jumpTo({center:at,zoom:17})}}
+  if(location.hash==='#'+m.src.split('/')[1])map.jumpTo({center:x.at,zoom:17})}
+  // visible at every zoom; buttons that would overlap become one with their number, which zooms in on them
+  const place=()=>{const z=map.getZoom(),px=512*2**z/360/KX,heads=[];for(const x of L){const g=heads.find(y=>dist(y.at,x.at)*px<48);x.all=[];if(g)g.all.push(x);else{x.all.push(x);heads.push(x)}}
+    for(const x of L){const n=x.all.length,t=n>1?`Zoom in on ${n} buildings in 3D`:`Open ${x.m.t}`;x.e.hidden=!n;if(!n)continue;x.e.textContent=n>1?`3D ×${n}`:'3D';x.e.title=n>1?t:x.m.t;x.e.setAttribute('aria-label',t);
+      x.k.setLngLat([0,1].map(i=>x.all.reduce((s,y)=>s+y.at[i],0)/n)).setOffset([z>=16.3&&!x.m.at?13:n>1?-23:-14,0])}};
+  place();map.on('zoom',place)}
 
 /* ---------- clicks on the map ---------- */
 const bldAt=pt=>{const f=map.queryRenderedFeatures(pt,{layers:['mark','bld']}),m=f.find(x=>x.layer.id==='mark'),b=f.find(x=>x.layer.id==='bld');return m?m.properties.id:b?bld[b.id].id:null};
@@ -271,6 +276,8 @@ $('mode').onclick=e=>e.target.dataset.v&&setMode(e.target.dataset.v);
 function key(){$('key').replaceChildren(...mode==='posts'?[...Object.keys(TYPE).filter(t=>posts.some(p=>kindOf(p)===t)).map(t=>h('div',{},sign(t),TYPE[t])),h('div',{},sign('look'),'Camera direction, where known'),h('small',{},'Some locations come from the Eyes on Russia project of the Centre for Information Resilience (CIR).'),...(posts.every(p=>p.ok)?[]:['ok','high','medium','low'].filter(c=>posts.some(p=>certOf(p)===c)).map(c=>h('div',{},h('span',{class:'cert '+c+(c==='ok'?' done':'')},CERT[c]))))]:Object.entries(STAT).filter(([k])=>[...marks.values()].some(l=>l.some(m=>m.s===k))).map(([k,t])=>h('div',{},h('i',{class:'sw '+k}),t)))}
 
 /* ---------- start ---------- */
+// the map opens on the footage from west to east, without the few places far north or south
+const startBox=()=>{const[x,y]=[0,1].map(i=>posts.map(p=>p.at[i]).sort((a,b)=>a-b)),n=x.length;return[[x[0],y[Math.floor(n*.06)]],[x[n-1],y[Math.floor(n*.94)]]]};
 async function start(){press($('lang'),lang);press($('mode'),mode);
   let d;try{const k=Object.keys(files),r=await Promise.all(k.map(load));d=Object.fromEntries(k.map((x,i)=>[x,r[i]]))}catch{$('wait').replaceChildren(h('b',{},'The map data did not load.'),h('button',{onclick:()=>location.reload()},'Try again'));return}
   names=d.names;edges=d.streets.map(([n,c,f])=>({n,c,p:undelta(f)}));
@@ -280,7 +287,7 @@ async function start(){press($('lang'),lang);press($('mode'),mode);
     labels:FC(d.labels.map(([i,r,f])=>F('LineString',undelta(f),{i,r,uk:nameOf(i,'uk'),ru:nameOf(i,'ru'),en:nameOf(i,'en'),all:nameOf(i,'all')}))),land:FC(d.landmarks.filter(l=>!l[4]).map(l=>F('Point',[l[2],l[3]],{n:l[0]})))};
   index=names.flatMap((n,i)=>n[5].map(b=>({i,b,s:-(b[2]-b[0]+b[3]-b[1]),k:norm([n[0],n[1],n[2],n[3],...n[4]].join('|')),t:n[0]||n[1],d:[n[0]&&n[1],n[2],n[3]&&'older: '+n[3]].filter(Boolean).join(' · ')}))).concat(d.landmarks.map(l=>({at:[l[2],l[3]],s:0,k:norm(l[0]),t:l[0].split(' | ')[0],d:l[0].split(' | ').slice(1).join(' · ')||'Landmark'})));
   buildGrid();buildTiles();maplibregl.addProtocol('city',async({url})=>{const[z,x,y]=url.slice(7).split('/').map(Number);return{data:cityTile(z,x,y)}});
-  try{map=new maplibregl.Map({container:'map',style:style(),center:[37.565,47.105],zoom:12,minZoom:10.5,maxZoom:20,maxBounds:[[37.3,46.98],[37.85,47.25]],attributionControl:{compact:true,customAttribution:'© OpenStreetMap contributors, Overture Maps Foundation, Microsoft'}})}
+  try{map=new maplibregl.Map({container:'map',style:style(),bounds:startBox(),fitBoundsOptions:{padding:innerWidth<821?{top:24,bottom:24,left:16,right:30}:{top:30,bottom:30,left:50,right:60}},minZoom:innerWidth<821?9.8:10.5,maxZoom:20,maxBounds:[[37.3,46.98],[37.85,47.25]],attributionControl:{compact:true,customAttribution:'© OpenStreetMap contributors, Overture Maps Foundation, Microsoft'}})}
   catch{$('wait').replaceChildren(h('b',{},'This browser can’t draw the map. Turn on hardware acceleration (WebGL) and reload.'));return}
   map.addControl(new maplibregl.NavigationControl(),'top-right');map.addControl(new maplibregl.ScaleControl(),'bottom-right');if(SATELLITE){map.addControl(baseSwitch,'top-right');const wide=matchMedia('(min-width:1300px)'),place=()=>wide.matches?document.querySelector('header').append($('sat')):$('mapbox').append($('sat'));place();wide.addEventListener('change',place);map.on('moveend',satLabel)}
   map.on('styleimagemissing',e=>{const[t,c]=e.id.split('-');if(t==='look'){if(!map.hasImage(e.id))map.addImage(e.id,fan(c),{pixelRatio:1});return}if(SHAPE[t]&&!map.hasImage(e.id))map.addImage(e.id,icon(t,c),{pixelRatio:1})});
